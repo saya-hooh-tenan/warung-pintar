@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  APA FUNGSI FILE INI : popup Barang Masuk / Keluar: pilih jenis, pilih produk, isi jumlah.
+  CARA KERJANYA       : dibungkus ScrollView supaya tombol Simpan tidak tertutup keyboard. Daftar pilihan produk dibatasi 5 baris oleh Java.
+-->
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+    <LinearLayout
+        android:background="@drawable/bg_dialog"
+        android:padding="20dp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+        <TextView
+            style="@style/CardTitle"
+            android:text="Barang Masuk / Keluar"
+            android:textSize="19sp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
+        <LinearLayout
+            android:orientation="horizontal"
+            android:layout_marginTop="12dp"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+            <TextView
+                android:id="@+id/chipMoveMasuk"
+                style="@style/Chip"
+                android:text="Masuk"
+                android:tag="Masuk"
+                android:onClick="onMoveTypeSelect"
+                android:layout_marginEnd="4dp"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:paddingStart="6dp"
+                android:paddingEnd="6dp"
+                android:maxLines="1"
+                android:layout_height="wrap_content" />
+            <TextView
+                android:id="@+id/chipMoveKeluar"
+                style="@style/Chip"
+                android:text="Keluar"
+                android:tag="Keluar"
+                android:onClick="onMoveTypeSelect"
+                android:layout_marginStart="4dp"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:paddingStart="6dp"
+                android:paddingEnd="6dp"
+                android:maxLines="1"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+        <TextView
+            style="@style/FieldLabel"
+            android:text="Pilih barang"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
+        <LinearLayout
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+            <EditText
+                android:id="@+id/etMoveSearch"
+                style="@style/FieldInput"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:hint="Cari nama barang"
+                android:inputType="text"
+                android:layout_height="wrap_content" />
+            <TextView
+                style="@style/Chip"
+                android:layout_marginStart="8dp"
+                android:layout_marginTop="6dp"
+                android:minHeight="50dp"
+                android:text="Cari"
+                android:onClick="onMoveSearchClick"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+        <LinearLayout
+            android:id="@+id/layoutPickList"
+            android:layout_marginTop="8dp"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+        <TextView
+            android:id="@+id/tvMoveSelected"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:textColor="@color/emerald" />
+        <TextView
+            style="@style/FieldLabel"
+            android:text="Jumlah"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
+        <EditText
+            android:id="@+id/etMoveQty"
+            style="@style/FieldInput"
+            android:hint="Berapa buah?"
+            android:inputType="number"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
+        <TextView
+            style="@style/FieldLabel"
+            android:text="Keterangan (boleh kosong)"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
+        <EditText
+            android:id="@+id/etMoveNote"
+            style="@style/FieldInput"
+            android:hint="Contoh: kulakan, rusak"
+            android:inputType="text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
+        <LinearLayout
+            android:orientation="horizontal"
+            android:layout_marginTop="20dp"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+            <TextView
+                style="@style/ButtonOutline"
+                android:text="Batal"
+                android:onClick="onMoveCancelClick"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_marginEnd="6dp"
+                android:layout_height="wrap_content" />
+            <TextView
+                style="@style/ButtonGreen"
+                android:text="Simpan"
+                android:onClick="onMoveSaveClick"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_marginStart="6dp"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

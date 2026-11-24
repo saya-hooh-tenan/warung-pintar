@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  APA FUNGSI : pil status hijau (Aman / Masuk).
+  CARA KERJA : solid hijau muda + garis tepi putih 1dp supaya tetap tajam di atas foto produk.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/emerald_soft" />
+    <corners android:radius="20dp" />
+    <stroke android:width="1dp" android:color="#FFFFFF" />
+</shape>

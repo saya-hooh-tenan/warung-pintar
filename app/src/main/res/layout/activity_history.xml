@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  APA FUNGSI FILE INI : tab RIWAYAT: pencarian nomor nota, filter pembayaran, ringkasan, dan kartu nota.
+  CARA KERJANYA       : ScrollView berisi semuanya; tab bar di luar ScrollView supaya tidak menutupi daftar.
+-->
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_system_bars"
+    android:fitsSystemWindows="true"
+    android:layout_width="match_parent"
+    android:orientation="vertical">
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="@color/bg_screen">
+        <LinearLayout
+            android:padding="10dp"
+            android:paddingBottom="24dp"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+            <LinearLayout
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginStart="6dp"
+                android:layout_marginEnd="6dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="12dp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+                    <TextView
+                        style="@style/PageTitle"
+                        android:text="Riwayat"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+                </LinearLayout>
+            </LinearLayout>
+            <LinearLayout
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:background="@drawable/bg_search"
+                android:paddingStart="18dp"
+                android:paddingEnd="6dp"
+                android:layout_height="52dp"
+                android:layout_margin="6dp"
+                android:layout_width="match_parent">
+                <EditText
+                    android:id="@+id/etSearch"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@null"
+                    android:hint="Cari nomor nota..."
+                    android:inputType="text"
+                    android:textSize="15sp"
+                    android:textColor="@color/text_primary"
+                    android:textColorHint="@color/text_hint"
+                    android:singleLine="true"
+                    android:importantForAutofill="no" />
+                <TextView
+                    style="@style/ButtonGreen"
+                    android:layout_width="wrap_content"
+                    android:minHeight="40dp"
+                    android:text="Cari"
+                    android:onClick="onSearchClick"
+                    android:paddingStart="20dp"
+                    android:paddingEnd="20dp"
+                    android:layout_height="wrap_content" />
+            </LinearLayout>
+            <!-- Apa fungsi: filter metode pembayaran | Cara kerja: empat chip sama lebar; tag = kode metode yang disimpan -->
+            <LinearLayout
+                android:orientation="horizontal"
+                android:layout_marginStart="6dp"
+                android:layout_marginEnd="6dp"
+                android:layout_marginTop="8dp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+                <TextView
+                    android:id="@+id/chipMethodAll"
+                    style="@style/Chip"
+                    android:text="Semua"
+                    android:tag="Semua"
+                    android:onClick="onMethodClick"
+                    android:layout_marginEnd="4dp"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:paddingStart="6dp"
+                    android:paddingEnd="6dp"
+                    android:maxLines="1"
+                    android:layout_height="wrap_content" />
+                <TextView
+                    android:id="@+id/chipMethodCash"
+                    style="@style/Chip"
+                    android:text="Tunai"
+                    android:tag="Cash"
+                    android:onClick="onMethodClick"
+                    android:layout_marginStart="4dp"
+                    android:layout_marginEnd="4dp"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:paddingStart="6dp"
+                    android:paddingEnd="6dp"
+                    android:maxLines="1"
+                    android:layout_height="wrap_content" />
+                <TextView
+                    android:id="@+id/chipMethodQris"
+                    style="@style/Chip"
+                    android:text="QRIS"
+                    android:tag="QRIS"
+                    android:onClick="onMethodClick"
+                    android:layout_marginStart="4dp"
+                    android:layout_marginEnd="4dp"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:paddingStart="6dp"
+                    android:paddingEnd="6dp"
+                    android:maxLines="1"
+                    android:layout_height="wrap_content" />
+                <TextView
+                    android:id="@+id/chipMethodTransfer"
+                    style="@style/Chip"
+                    android:text="Transfer"
+                    android:tag="Transfer"
+                    android:onClick="onMethodClick"
+                    android:layout_marginStart="4dp"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:paddingStart="6dp"
+                    android:paddingEnd="6dp"
+                    android:maxLines="1"
+                    android:layout_height="wrap_content" />
+            </LinearLayout>
+            <TextView
+                android:id="@+id/tvHistorySummary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_marginTop="14dp"
+                android:layout_marginBottom="10dp"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:textColor="@color/text_secondary" />
+            <!-- Apa fungsi: daftar kartu nota | Cara kerja: Java menambahkan satu kartu untuk setiap transaksi (yang terbaru di paling atas) -->
+            <LinearLayout
+                android:id="@+id/layoutHistory"
+                android:layout_marginStart="6dp"
+                android:layout_marginEnd="6dp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+            <TextView
+                android:id="@+id/tvHistoryEmpty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:padding="24dp"
+                android:textSize="14sp"
+                android:textColor="@color/text_secondary"
+                android:visibility="gone" />
+        </LinearLayout>
+    </ScrollView>
+    <include
+        layout="@layout/view_bottom_nav"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+</LinearLayout>

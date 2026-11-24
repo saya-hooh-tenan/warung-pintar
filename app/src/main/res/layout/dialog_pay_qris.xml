@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  APA FUNGSI FILE INI : popup konfirmasi pembayaran QRIS: total tagihan, gambar QRIS toko, teks bantuan, dua tombol.
+  CARA KERJANYA       : dibungkus ScrollView di dalam DIALOG; gambar QRIS dimuat dari Java sehingga setiap toko memakai QRIS-nya sendiri.
+-->
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+    <LinearLayout
+        android:background="@drawable/bg_dialog"
+        android:padding="20dp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+        <TextView
+            style="@style/CardTitle"
+            android:layout_width="match_parent"
+            android:text="Pembayaran QRIS"
+            android:gravity="center"
+            android:textSize="19sp"
+            android:layout_height="wrap_content" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:layout_marginTop="12dp"
+            android:text="Total tagihan"
+            android:textSize="12sp"
+            android:textColor="@color/text_secondary" />
+        <TextView
+            android:id="@+id/tvQrisTotal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:textSize="28sp"
+            android:textStyle="bold"
+            android:textColor="@color/emerald" />
+        <!-- Apa fungsi: bingkai putih 200dp x 200dp untuk gambar QRIS milik toko | Cara kerja: gambar TIDAK ditulis di XML; Java memuatnya dari alamat (Uri) yang disimpan akun ini. fitCenter menjaga gambar utuh -->
+        <ImageView
+            android:id="@+id/ivQris"
+            android:layout_width="200dp"
+            android:layout_height="200dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_qris_box"
+            android:padding="8dp"
+            android:scaleType="fitCenter"
+            android:contentDescription="Gambar QRIS toko" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:layout_marginTop="12dp"
+            android:textSize="13sp"
+            android:textColor="@color/text_secondary"
+            android:text="Scan QRIS di atas, lalu konfirmasi setelah pembayaran masuk" />
+        <LinearLayout
+            android:orientation="horizontal"
+            android:layout_marginTop="18dp"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+            <TextView
+                style="@style/ButtonOutline"
+                android:text="Batal"
+                android:onClick="onPayCancelClick"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_marginEnd="6dp"
+                android:layout_height="wrap_content" />
+            <TextView
+                style="@style/ButtonGreen"
+                android:text="Konfirmasi Sudah Bayar"
+                android:onClick="onPayConfirmClick"
+                android:layout_width="0dp"
+                android:layout_weight="1.5"
+                android:layout_marginStart="6dp"
+                android:textSize="13sp"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

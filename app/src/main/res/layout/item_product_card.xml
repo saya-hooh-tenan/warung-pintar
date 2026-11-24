@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  APA FUNGSI FILE INI : satu kartu produk pada tampilan Grid 2 kolom di tab Kasir.
+  CARA KERJANYA       : Java (CashierActivity.fillCardSlot) membuat salinan layout ini untuk setiap produk lalu mengisi emoji/foto, pil stok, nama, dan harga.
+-->
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:background="@drawable/bg_card_tap"
+    android:padding="8dp"
+    android:paddingBottom="12dp"
+    android:clickable="true"
+    android:focusable="true"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+    <!-- Apa fungsi: kotak pastel di atas kartu: emoji ATAU foto galeri, plus pil stok di pojok kiri atas | Cara kerja: FrameLayout menumpuk 3 view. clipToOutline memotong foto mengikuti sudut membulat; centerCrop memenuhi kotak tanpa gepeng -->
+    <FrameLayout
+        android:id="@+id/boxCardIcon"
+        android:layout_width="match_parent"
+        android:layout_height="110dp"
+        android:clipToOutline="true">
+        <TextView
+            android:id="@+id/tvCardEmoji"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:textSize="44sp" />
+        <ImageView
+            android:id="@+id/ivCardImage"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="centerCrop"
+            android:visibility="gone"
+            android:contentDescription="Foto produk" />
+        <TextView
+            android:id="@+id/tvCardStock"
+            style="@style/Pill"
+            android:layout_gravity="top|start"
+            android:layout_margin="8dp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
+    </FrameLayout>
+    <TextView
+        android:id="@+id/tvCardName"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        android:textColor="@color/text_primary"
+        android:maxLines="2"
+        android:minLines="2"
+        android:ellipsize="end" />
+    <TextView
+        android:id="@+id/tvCardPrice"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:textSize="15sp"
+        android:textStyle="bold"
+        android:textColor="@color/emerald" />
+</LinearLayout>

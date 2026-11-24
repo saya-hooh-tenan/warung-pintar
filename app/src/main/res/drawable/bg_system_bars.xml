@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  APA FUNGSI : latar di balik status bar (atas) dan navigation bar (bawah) pada 4 layar tab.
+  CARA KERJA : layer-list menumpuk 2 lapis: warna layar + blok hijau tua setinggi 120dp di bawah. Root layar digeser menjauh dari bilah sistem, jadi area di balik navigation bar tampak hijau tua senada dengan tab bar.
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/bg_screen" />
+        </shape>
+    </item>
+    <item android:gravity="bottom" android:height="120dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/forest" />
+        </shape>
+    </item>
+</layer-list>

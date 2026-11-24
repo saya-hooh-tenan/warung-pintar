@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  APA FUNGSI : lintasan abu-abu di belakang batang diagram.
+  CARA KERJA : kapsul abu-abu bersudut 8dp.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/track" />
+    <corners android:radius="8dp" />
+</shape>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  APA FUNGSI : semua warna aplikasi di SATU tempat.
+  CARA KERJA : tiap <color> punya nama; layout dan Java memanggilnya (@color/emerald atau R.color.emerald).
+              Ubah satu nilai di sini, maka seluruh aplikasi ikut berubah.
+-->
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+
+    <!-- Warna merek WarungPintar: hijau tua, hijau emerald, emas, dan pasangan pastelnya -->
+    <color name="forest">#163828</color>
+    <color name="forest_soft">#A9C2B3</color>
+    <color name="emerald">#1E8E5A</color>
+    <color name="emerald_soft">#E3F3EA</color>
+    <color name="gold">#F4B400</color>
+    <color name="gold_soft">#FFF4D6</color>
+    <color name="amber_dark">#B45309</color>
+    <color name="red">#D64545</color>
+    <color name="red_soft">#FDE8E8</color>
+    <color name="red_dark">#9B2C2C</color>
+    <color name="blue_soft">#DDEBFA</color>
+    <color name="blue_dark">#1F5A99</color>
+    <color name="purple_soft">#EFE7F8</color>
+
+    <!-- Warna layar, kartu, garis tepi, dan lintasan diagram -->
+    <color name="bg_screen">#F5F6F2</color>
+    <color name="card_white">#FFFFFF</color>
+    <color name="card_border">#E5E8E2</color>
+    <color name="input_bg">#FAFBF9</color>
+    <color name="track">#E5E8E2</color>
+
+    <!-- Warna ikon dan teks tab yang tidak aktif (hijau sage lembut) -->
+    <color name="sage">#A7C4B5</color>
+
+    <!-- Warna teks -->
+    <color name="text_primary">#1F2A24</color>
+    <color name="text_secondary">#6B7A70</color>
+    <color name="text_hint">#9AA89F</color>
+</resources>

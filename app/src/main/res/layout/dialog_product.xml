@@ -1,0 +1,402 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  APA FUNGSI FILE INI : popup Tambah / Edit Produk dengan pemilih emoji dan foto galeri.
+  CARA KERJANYA       : dibungkus ScrollView supaya semua kolom dan tombol Simpan tetap terjangkau saat keyboard terbuka. Mode tambah/edit ditentukan oleh Java.
+-->
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+    <LinearLayout
+        android:background="@drawable/bg_dialog"
+        android:padding="20dp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+        <TextView
+            android:id="@+id/tvProductDialogTitle"
+            style="@style/CardTitle"
+            android:textSize="19sp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
+        <!-- Apa fungsi: pratinjau ikon produk + tombol foto galeri | Cara kerja: kotak kiri menampilkan emoji atau foto; tombol "Hapus Foto" baru muncul jika sudah ada foto -->
+        <LinearLayout
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginTop="14dp"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+            <FrameLayout
+                android:id="@+id/boxPreview"
+                android:layout_width="72dp"
+                android:layout_height="72dp"
+                android:clipToOutline="true">
+                <TextView
+                    android:id="@+id/tvPreviewEmoji"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center"
+                    android:textSize="36sp" />
+                <ImageView
+                    android:id="@+id/ivPreviewImage"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="centerCrop"
+                    android:visibility="gone"
+                    android:contentDescription="Pratinjau foto" />
+            </FrameLayout>
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_marginStart="12dp"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+                <TextView
+                    style="@style/ButtonOutline"
+                    android:text="Pilih Foto dari Galeri"
+                    android:onClick="onPickImageClick"
+                    android:minHeight="44dp"
+                    android:textSize="13sp"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+                <TextView
+                    android:id="@+id/btnRemovePhoto"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:layout_marginTop="4dp"
+                    android:padding="10dp"
+                    android:text="Hapus Foto / Pakai Emot"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/red"
+                    android:onClick="onRemovePhotoClick"
+                    android:clickable="true"
+                    android:visibility="gone" />
+            </LinearLayout>
+        </LinearLayout>
+        <TextView
+            style="@style/FieldLabel"
+            android:text="Pilih emoji"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
+        <!-- Apa fungsi: grid emoji 2 x 4 (maksimal 8 tombol): baris 1 | Cara kerja: tiap sel membawa emoji di android:tag; onEmojiPick() membaca tag itu -->
+        <LinearLayout
+            android:id="@+id/layoutEmojiRow1"
+            android:orientation="horizontal"
+            android:layout_marginTop="4dp"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+            <TextView
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="48dp"
+                android:layout_margin="3dp"
+                android:gravity="center"
+                android:text="🍜"
+                android:textSize="24sp"
+                android:background="@drawable/bg_chip_normal"
+                android:tag="🍜"
+                android:onClick="onEmojiPick"
+                android:clickable="true"
+                android:focusable="true" />
+            <TextView
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="48dp"
+                android:layout_margin="3dp"
+                android:gravity="center"
+                android:text="💧"
+                android:textSize="24sp"
+                android:background="@drawable/bg_chip_normal"
+                android:tag="💧"
+                android:onClick="onEmojiPick"
+                android:clickable="true"
+                android:focusable="true" />
+            <TextView
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="48dp"
+                android:layout_margin="3dp"
+                android:gravity="center"
+                android:text="🍞"
+                android:textSize="24sp"
+                android:background="@drawable/bg_chip_normal"
+                android:tag="🍞"
+                android:onClick="onEmojiPick"
+                android:clickable="true"
+                android:focusable="true" />
+            <TextView
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="48dp"
+                android:layout_margin="3dp"
+                android:gravity="center"
+                android:text="🥚"
+                android:textSize="24sp"
+                android:background="@drawable/bg_chip_normal"
+                android:tag="🥚"
+                android:onClick="onEmojiPick"
+                android:clickable="true"
+                android:focusable="true" />
+        </LinearLayout>
+        <!-- Apa fungsi: grid emoji: baris 2 | Cara kerja: 3 emoji + tombol "+" untuk memilih emoji lain dari keyboard HP -->
+        <LinearLayout
+            android:id="@+id/layoutEmojiRow2"
+            android:orientation="horizontal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+            <TextView
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="48dp"
+                android:layout_margin="3dp"
+                android:gravity="center"
+                android:text="🍬"
+                android:textSize="24sp"
+                android:background="@drawable/bg_chip_normal"
+                android:tag="🍬"
+                android:onClick="onEmojiPick"
+                android:clickable="true"
+                android:focusable="true" />
+            <TextView
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="48dp"
+                android:layout_margin="3dp"
+                android:gravity="center"
+                android:text="🧼"
+                android:textSize="24sp"
+                android:background="@drawable/bg_chip_normal"
+                android:tag="🧼"
+                android:onClick="onEmojiPick"
+                android:clickable="true"
+                android:focusable="true" />
+            <TextView
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="48dp"
+                android:layout_margin="3dp"
+                android:gravity="center"
+                android:text="📦"
+                android:textSize="24sp"
+                android:background="@drawable/bg_chip_normal"
+                android:tag="📦"
+                android:onClick="onEmojiPick"
+                android:clickable="true"
+                android:focusable="true" />
+            <TextView
+                android:id="@+id/cellEmojiPlus"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="48dp"
+                android:layout_margin="3dp"
+                android:gravity="center"
+                android:text="+"
+                android:textSize="24sp"
+                android:textStyle="bold"
+                android:textColor="@color/emerald"
+                android:background="@drawable/bg_chip_normal"
+                android:tag="+"
+                android:onClick="onEmojiPlusClick"
+                android:clickable="true"
+                android:focusable="true" />
+        </LinearLayout>
+        <!-- Apa fungsi: kotak emoji sendiri | Cara kerja: muncul saat tombol "+" diketuk; hanya karakter emoji yang diterima (huruf/angka ditolak oleh Java) -->
+        <LinearLayout
+            android:id="@+id/layoutCustomEmoji"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:visibility="gone"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+            <EditText
+                android:id="@+id/etCustomEmoji"
+                style="@style/FieldInput"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:hint="Ketik emoji dari keyboard"
+                android:inputType="text"
+                android:layout_height="wrap_content" />
+            <TextView
+                style="@style/Chip"
+                android:layout_marginStart="8dp"
+                android:layout_marginTop="6dp"
+                android:minHeight="50dp"
+                android:text="Pakai"
+                android:onClick="onUseEmojiClick"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+        <TextView
+            style="@style/FieldLabel"
+            android:text="Nama produk"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
+        <EditText
+            android:id="@+id/etDialogName"
+            style="@style/FieldInput"
+            android:hint="Contoh: Teh Botol"
+            android:inputType="textCapWords"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
+        <TextView
+            style="@style/FieldLabel"
+            android:text="Kategori"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
+        <LinearLayout
+            android:orientation="horizontal"
+            android:layout_marginTop="6dp"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+            <TextView
+                android:id="@+id/chipDlgMakanan"
+                style="@style/Chip"
+                android:text="Makanan"
+                android:tag="Makanan"
+                android:onClick="onDlgCategorySelect"
+                android:layout_marginEnd="3dp"
+                android:textSize="12sp"
+                android:paddingStart="2dp"
+                android:paddingEnd="2dp"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:maxLines="1"
+                android:layout_height="wrap_content" />
+            <TextView
+                android:id="@+id/chipDlgMinuman"
+                style="@style/Chip"
+                android:text="Minuman"
+                android:tag="Minuman"
+                android:onClick="onDlgCategorySelect"
+                android:layout_marginStart="3dp"
+                android:layout_marginEnd="3dp"
+                android:textSize="12sp"
+                android:paddingStart="2dp"
+                android:paddingEnd="2dp"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:maxLines="1"
+                android:layout_height="wrap_content" />
+            <TextView
+                android:id="@+id/chipDlgDapur"
+                style="@style/Chip"
+                android:text="Dapur"
+                android:tag="Dapur"
+                android:onClick="onDlgCategorySelect"
+                android:layout_marginStart="3dp"
+                android:layout_marginEnd="3dp"
+                android:textSize="12sp"
+                android:paddingStart="2dp"
+                android:paddingEnd="2dp"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:maxLines="1"
+                android:layout_height="wrap_content" />
+            <TextView
+                android:id="@+id/chipDlgLainnya"
+                style="@style/Chip"
+                android:text="Lainnya"
+                android:tag="Lainnya"
+                android:onClick="onDlgCategorySelect"
+                android:layout_marginStart="3dp"
+                android:textSize="12sp"
+                android:paddingStart="2dp"
+                android:paddingEnd="2dp"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:maxLines="1"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+        <LinearLayout
+            android:orientation="horizontal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_marginEnd="6dp"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+                <TextView
+                    style="@style/FieldLabel"
+                    android:text="Harga modal"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+                <EditText
+                    android:id="@+id/etDialogCost"
+                    style="@style/FieldInput"
+                    android:hint="Rp"
+                    android:inputType="number"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+            </LinearLayout>
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_marginStart="6dp"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+                <TextView
+                    style="@style/FieldLabel"
+                    android:text="Harga jual"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+                <EditText
+                    android:id="@+id/etDialogSell"
+                    style="@style/FieldInput"
+                    android:hint="Rp"
+                    android:inputType="number"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+            </LinearLayout>
+        </LinearLayout>
+        <TextView
+            style="@style/FieldLabel"
+            android:text="Stok"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
+        <EditText
+            android:id="@+id/etDialogStock"
+            style="@style/FieldInput"
+            android:hint="Jumlah barang"
+            android:inputType="number"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
+        <LinearLayout
+            android:orientation="horizontal"
+            android:layout_marginTop="20dp"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+            <TextView
+                style="@style/ButtonOutline"
+                android:text="Batal"
+                android:onClick="onProductCancelClick"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_marginEnd="6dp"
+                android:layout_height="wrap_content" />
+            <TextView
+                style="@style/ButtonGreen"
+                android:text="Simpan"
+                android:onClick="onProductSaveClick"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_marginStart="6dp"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+        <!-- Apa fungsi: tombol hapus produk | Cara kerja: hanya muncul saat mengedit produk yang sudah ada (gone saat menambah produk baru) -->
+        <TextView
+            style="@style/ButtonGreen"
+            android:text="Hapus Produk"
+            android:onClick="onDeleteProductClick"
+            android:background="@drawable/bg_button_red"
+            android:layout_marginTop="10dp"
+            android:id="@+id/btnDeleteProduct"
+            android:visibility="gone"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+    </LinearLayout>
+</ScrollView>

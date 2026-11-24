@@ -1,0 +1,25 @@
+<!--
+  APA FUNGSI FILE INI : daftar semua layar (Activity) aplikasi dan pengaturan dasarnya.
+  CARA KERJANYA       : setiap layar WAJIB didaftarkan di sini, kalau tidak aplikasi crash saat
+                        startActivity(). LoginActivity punya intent-filter LAUNCHER sehingga menjadi layar
+                        pertama; ia langsung meneruskan ke Kasir bila sudah ada sesi login tersimpan.
+ -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:allowBackup="true" android:icon="@mipmap/ic_launcher" android:label="WarungPintar" android:roundIcon="@mipmap/ic_launcher_round" android:supportsRtl="true" android:theme="@style/Theme.WarungPintar">
+        <!--  Apa fungsi: layar login / buat akun | Cara kerja: tema khusus Login membuat ikon status bar
+                     berwarna putih (bagian atasnya hijau tua). adjustResize = isi layar menyesuaikan saat keyboard muncul.  -->
+        <activity android:name=".LoginActivity" android:exported="true" android:screenOrientation="portrait" android:theme="@style/Theme.WarungPintar.Login" android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+        <!--  Apa fungsi: empat tab Kasir, Riwayat, Stok, Laporan | Cara kerja: semuanya terkunci
+                     tegak (portrait) dan memakai adjustResize supaya kolom isian dan tombol Simpan / Bayar
+                     tidak tertutup keyboard.  -->
+        <activity android:name=".CashierActivity" android:exported="false" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize"/>
+        <activity android:name=".HistoryActivity" android:exported="false" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize"/>
+        <activity android:name=".MainActivity" android:exported="false" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize"/>
+        <activity android:name=".ReportActivity" android:exported="false" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize"/>
+    </application>
+</manifest>

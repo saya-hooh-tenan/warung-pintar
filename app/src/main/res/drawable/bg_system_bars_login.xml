@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  APA FUNGSI : latar di balik bilah sistem pada layar login.
+  CARA KERJA : hijau tua di atas (status bar), putih di bawah (navigation bar) supaya menyatu dengan header dan kartu putih.
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/bg_screen" />
+        </shape>
+    </item>
+    <item android:gravity="top" android:height="120dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/forest" />
+        </shape>
+    </item>
+    <item android:gravity="bottom" android:height="120dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/card_white" />
+        </shape>
+    </item>
+</layer-list>

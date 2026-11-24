@@ -1,0 +1,239 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  APA FUNGSI FILE INI : tab KASIR: judul + tanggal, tombol Grid/List, pencarian, chip kategori, daftar produk, bilah keranjang, dan tab bar.
+  CARA KERJANYA       : ScrollView (tinggi 0dp + weight 1) berisi semua yang bisa digulir; bilah keranjang dan tab bar berada DI LUAR ScrollView sehingga selalu terlihat dan tidak menutupi isi.
+-->
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_system_bars"
+    android:fitsSystemWindows="true"
+    android:layout_width="match_parent"
+    android:orientation="vertical">
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="@color/bg_screen"
+        android:id="@+id/scrollCashier">
+        <LinearLayout
+            android:padding="10dp"
+            android:paddingBottom="24dp"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+            <LinearLayout
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginStart="6dp"
+                android:layout_marginEnd="6dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="12dp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+                    <TextView
+                        style="@style/PageTitle"
+                        android:text="Kasir"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+                    <TextView
+                        android:id="@+id/tvKasirDate"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:textSize="13sp"
+                        android:textColor="@color/text_secondary" />
+                </LinearLayout>
+                <LinearLayout
+                    android:orientation="horizontal"
+                    android:background="@drawable/bg_segment"
+                    android:padding="4dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content">
+                    <TextView
+                        android:id="@+id/segGrid"
+                        style="@style/Segment"
+                        android:text="Grid"
+                        android:tag="Grid"
+                        android:onClick="onViewModeClick"
+                        android:layout_width="60dp"
+                        android:layout_weight="0"
+                        android:layout_height="wrap_content" />
+                    <TextView
+                        android:id="@+id/segList"
+                        style="@style/Segment"
+                        android:text="List"
+                        android:tag="List"
+                        android:onClick="onViewModeClick"
+                        android:layout_width="60dp"
+                        android:layout_weight="0"
+                        android:layout_height="wrap_content" />
+                </LinearLayout>
+            </LinearLayout>
+            <!-- Apa fungsi: kolom pencarian produk berbentuk kapsul | Cara kerja: EditText tanpa background di kiri + tombol "Cari" di kanan; hasil dicari saat tombol diketuk -->
+            <LinearLayout
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:background="@drawable/bg_search"
+                android:paddingStart="18dp"
+                android:paddingEnd="6dp"
+                android:layout_height="52dp"
+                android:layout_margin="6dp"
+                android:layout_width="match_parent">
+                <EditText
+                    android:id="@+id/etSearch"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@null"
+                    android:hint="Cari produk..."
+                    android:inputType="text"
+                    android:textSize="15sp"
+                    android:textColor="@color/text_primary"
+                    android:textColorHint="@color/text_hint"
+                    android:singleLine="true"
+                    android:importantForAutofill="no" />
+                <TextView
+                    style="@style/ButtonGreen"
+                    android:layout_width="wrap_content"
+                    android:minHeight="40dp"
+                    android:text="Cari"
+                    android:onClick="onSearchClick"
+                    android:paddingStart="20dp"
+                    android:paddingEnd="20dp"
+                    android:layout_height="wrap_content" />
+            </LinearLayout>
+            <!-- Apa fungsi: chip kategori yang bisa digeser ke samping | Cara kerja: clipToPadding=false + paddingEnd=16dp membuat chip terakhir (Lainnya) tidak terpotong di tepi kanan layar -->
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:scrollbars="none"
+                android:overScrollMode="never"
+                android:layout_marginTop="6dp"
+                android:layout_marginBottom="10dp"
+                android:clipToPadding="false"
+                android:paddingEnd="16dp">
+                <LinearLayout
+                    android:orientation="horizontal"
+                    android:layout_width="wrap_content"
+                    android:paddingStart="6dp"
+                    android:paddingEnd="6dp"
+                    android:layout_height="wrap_content">
+                    <TextView
+                        android:id="@+id/chipSemua"
+                        style="@style/Chip"
+                        android:text="Semua"
+                        android:tag="Semua"
+                        android:onClick="onCategoryClick"
+                        android:layout_marginEnd="8dp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+                    <TextView
+                        android:id="@+id/chipMakanan"
+                        style="@style/Chip"
+                        android:text="Makanan"
+                        android:tag="Makanan"
+                        android:onClick="onCategoryClick"
+                        android:layout_marginEnd="8dp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+                    <TextView
+                        android:id="@+id/chipMinuman"
+                        style="@style/Chip"
+                        android:text="Minuman"
+                        android:tag="Minuman"
+                        android:onClick="onCategoryClick"
+                        android:layout_marginEnd="8dp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+                    <TextView
+                        android:id="@+id/chipDapur"
+                        style="@style/Chip"
+                        android:text="Dapur"
+                        android:tag="Dapur"
+                        android:onClick="onCategoryClick"
+                        android:layout_marginEnd="8dp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+                    <TextView
+                        android:id="@+id/chipLainnya"
+                        style="@style/Chip"
+                        android:text="Lainnya"
+                        android:tag="Lainnya"
+                        android:onClick="onCategoryClick"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+                </LinearLayout>
+            </HorizontalScrollView>
+            <!-- Apa fungsi: wadah mode GRID | Cara kerja: Java menambahkan baris-baris grid di sini -->
+            <LinearLayout
+                android:id="@+id/layoutProductGrid"
+                android:layout_marginStart="6dp"
+                android:layout_marginEnd="6dp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+            <!-- Apa fungsi: wadah mode LIST | Cara kerja: Java menambahkan baris-baris list di sini (disembunyikan saat mode Grid) -->
+            <LinearLayout
+                android:id="@+id/layoutProductList"
+                android:layout_marginStart="6dp"
+                android:layout_marginEnd="6dp"
+                android:visibility="gone"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+            <TextView
+                android:id="@+id/tvEmptyProducts"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:padding="24dp"
+                android:textSize="14sp"
+                android:textColor="@color/text_secondary"
+                android:visibility="gone" />
+        </LinearLayout>
+    </ScrollView>
+    <!-- Apa fungsi: bilah keranjang hijau yang menempel di atas tab bar | Cara kerja: kiri: jumlah item, kanan: total harga. Diketuk = membuka popup Keranjang -->
+    <LinearLayout
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:background="@drawable/bg_cart_bar"
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="12dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="8dp"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        android:minHeight="56dp"
+        android:clickable="true"
+        android:focusable="true"
+        android:onClick="onCartBarClick"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+        <TextView
+            android:id="@+id/tvCartBarItems"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:textColor="@color/white" />
+        <TextView
+            android:id="@+id/tvCartBarTotal"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:textColor="@color/white" />
+    </LinearLayout>
+    <include
+        layout="@layout/view_bottom_nav"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+</LinearLayout>

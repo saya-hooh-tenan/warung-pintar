@@ -1,0 +1,31 @@
+<!--
+  APA FUNGSI : tema (tampilan dasar) seluruh aplikasi.
+  CARA KERJA : memakai tema terang Material3 tanpa action bar; latar layar off-white, ikon status bar gelap
+              (ikon putih khusus layar Login lewat Theme.WarungPintar.Login). Animasi buka/tutup layar dimatikan
+              supaya pindah tab terasa instan. Tidak ada tema mode gelap: aplikasi selalu tampil terang.
+-->
+<resources>
+    <!-- Apa fungsi: tema dasar | Cara kerja: induknya tema terang Material3; windowLightStatusBar=true = ikon status bar gelap -->
+    <style name="Base.Theme.WarungPintar" parent="Theme.Material3.Light.NoActionBar">
+        <item name="android:windowBackground">@color/bg_screen</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="colorPrimary">@color/emerald</item>
+        <!-- Tanpa animasi buka/tutup layar, supaya pindah tab terasa instan -->
+        <item name="android:windowAnimationStyle">@style/NoWindowAnimation</item>
+    </style>
+
+    <style name="Theme.WarungPintar" parent="Base.Theme.WarungPintar" />
+
+    <!-- Apa fungsi: tema layar Login | Cara kerja: bagian atas login hijau tua, jadi ikon status bar dibuat putih (windowLightStatusBar=false) -->
+    <style name="Theme.WarungPintar.Login" parent="Theme.WarungPintar">
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <!-- Gaya animasi kosong: semua animasi buka/tutup layar dimatikan -->
+    <style name="NoWindowAnimation" parent="@android:style/Animation">
+        <item name="android:activityOpenEnterAnimation">@null</item>
+        <item name="android:activityOpenExitAnimation">@null</item>
+        <item name="android:activityCloseEnterAnimation">@null</item>
+        <item name="android:activityCloseExitAnimation">@null</item>
+    </style>
+</resources>

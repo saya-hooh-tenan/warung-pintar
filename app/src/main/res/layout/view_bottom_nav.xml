@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  APA FUNGSI FILE INI : bilah tab hijau tua yang menempel di bawah layar. Dipakai ulang oleh 4 layar lewat <include>.
+  CARA KERJANYA       : tiap tab punya android:tag berisi namanya. Saat diketuk, Android memanggil onTabClick() di Activity, yang membaca tag itu lalu membuka layar yang sesuai.
+-->
+<!-- Apa fungsi: baris 4 tab di bawah layar (Kasir, Riwayat, Stok, Laporan) | Cara kerja: setiap tab = ikon vektor + teks. Warna ikon diatur dari Java (UiHelper.setupScreen): putih saat aktif, sage saat tidak aktif -->
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:orientation="horizontal"
+    android:background="@color/forest"
+    android:padding="8dp"
+    android:gravity="center_vertical"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+    <LinearLayout
+        android:id="@+id/tabKasir"
+        android:layout_width="0dp"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp"
+        android:minHeight="56dp"
+        android:onClick="onTabClick"
+        android:tag="Kasir"
+        android:clickable="true"
+        android:focusable="true"
+        android:layout_marginStart="3dp"
+        android:layout_marginEnd="3dp"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+        <ImageView
+            android:id="@+id/iconKasir"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:src="@drawable/ic_nav_kasir"
+            android:contentDescription="Kasir"
+            android:layout_gravity="center_horizontal" />
+        <TextView
+            android:id="@+id/labelKasir"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:layout_marginTop="3dp"
+            android:text="Kasir"
+            android:textSize="11sp"
+            android:textColor="@color/sage" />
+    </LinearLayout>
+    <LinearLayout
+        android:id="@+id/tabRiwayat"
+        android:layout_width="0dp"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp"
+        android:minHeight="56dp"
+        android:onClick="onTabClick"
+        android:tag="Riwayat"
+        android:clickable="true"
+        android:focusable="true"
+        android:layout_marginStart="3dp"
+        android:layout_marginEnd="3dp"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+        <ImageView
+            android:id="@+id/iconRiwayat"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:src="@drawable/ic_nav_riwayat"
+            android:contentDescription="Riwayat"
+            android:layout_gravity="center_horizontal" />
+        <TextView
+            android:id="@+id/labelRiwayat"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:layout_marginTop="3dp"
+            android:text="Riwayat"
+            android:textSize="11sp"
+            android:textColor="@color/sage" />
+    </LinearLayout>
+    <LinearLayout
+        android:id="@+id/tabStok"
+        android:layout_width="0dp"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp"
+        android:minHeight="56dp"
+        android:onClick="onTabClick"
+        android:tag="Stok"
+        android:clickable="true"
+        android:focusable="true"
+        android:layout_marginStart="3dp"
+        android:layout_marginEnd="3dp"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+        <ImageView
+            android:id="@+id/iconStok"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:src="@drawable/ic_nav_stok"
+            android:contentDescription="Stok"
+            android:layout_gravity="center_horizontal" />
+        <TextView
+            android:id="@+id/labelStok"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:layout_marginTop="3dp"
+            android:text="Stok"
+            android:textSize="11sp"
+            android:textColor="@color/sage" />
+    </LinearLayout>
+    <LinearLayout
+        android:id="@+id/tabLaporan"
+        android:layout_width="0dp"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp"
+        android:minHeight="56dp"
+        android:onClick="onTabClick"
+        android:tag="Laporan"
+        android:clickable="true"
+        android:focusable="true"
+        android:layout_marginStart="3dp"
+        android:layout_marginEnd="3dp"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+        <ImageView
+            android:id="@+id/iconLaporan"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:src="@drawable/ic_nav_laporan"
+            android:contentDescription="Laporan"
+            android:layout_gravity="center_horizontal" />
+        <TextView
+            android:id="@+id/labelLaporan"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:layout_marginTop="3dp"
+            android:text="Laporan"
+            android:textSize="11sp"
+            android:textColor="@color/sage" />
+    </LinearLayout>
+</LinearLayout>

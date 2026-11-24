@@ -1,0 +1,423 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  APA FUNGSI FILE INI : tab LAPORAN: filter periode, 4 kartu KPI, dua diagram batang, pengaturan QRIS toko, dan keluar akun.
+  CARA KERJANYA       : semua diagram dibuat dari View biasa (tanpa library); Java hanya mengatur layout_weight tiap batang.
+-->
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_system_bars"
+    android:fitsSystemWindows="true"
+    android:layout_width="match_parent"
+    android:orientation="vertical">
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="@color/bg_screen">
+        <LinearLayout
+            android:padding="10dp"
+            android:paddingBottom="24dp"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+            <LinearLayout
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginStart="6dp"
+                android:layout_marginEnd="6dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="12dp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+                    <TextView
+                        style="@style/PageTitle"
+                        android:text="Laporan"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+                </LinearLayout>
+            </LinearLayout>
+            <!-- Apa fungsi: filter periode laporan | Cara kerja: empat tombol sama lebar; tag = nama periode yang dibaca Java -->
+            <LinearLayout
+                android:orientation="horizontal"
+                android:background="@drawable/bg_segment"
+                android:padding="4dp"
+                android:layout_margin="6dp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+                <TextView
+                    android:id="@+id/segToday"
+                    style="@style/Segment"
+                    android:text="Hari ini"
+                    android:tag="Hari ini"
+                    android:onClick="onPeriodClick"
+                    android:textSize="12sp"
+                    android:paddingStart="2dp"
+                    android:paddingEnd="2dp"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="wrap_content" />
+                <TextView
+                    android:id="@+id/segYesterday"
+                    style="@style/Segment"
+                    android:text="Kemarin"
+                    android:tag="Kemarin"
+                    android:onClick="onPeriodClick"
+                    android:textSize="12sp"
+                    android:paddingStart="2dp"
+                    android:paddingEnd="2dp"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="wrap_content" />
+                <TextView
+                    android:id="@+id/segWeek"
+                    style="@style/Segment"
+                    android:text="Minggu ini"
+                    android:tag="Minggu ini"
+                    android:onClick="onPeriodClick"
+                    android:textSize="12sp"
+                    android:paddingStart="2dp"
+                    android:paddingEnd="2dp"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="wrap_content" />
+                <TextView
+                    android:id="@+id/segMonth"
+                    style="@style/Segment"
+                    android:text="Bulan ini"
+                    android:tag="Bulan ini"
+                    android:onClick="onPeriodClick"
+                    android:textSize="12sp"
+                    android:paddingStart="2dp"
+                    android:paddingEnd="2dp"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="wrap_content" />
+            </LinearLayout>
+            <LinearLayout
+                android:orientation="horizontal"
+                android:layout_marginTop="6dp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+                <LinearLayout
+                    android:background="@drawable/bg_card_white"
+                    android:padding="16dp"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_margin="6dp"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text="Omzet"
+                        android:textSize="12sp"
+                        android:textColor="@color/text_secondary" />
+                    <TextView
+                        android:id="@+id/tvKpiOmzet"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:layout_marginTop="6dp"
+                        android:maxLines="1"
+                        app:autoSizeTextType="uniform"
+                        app:autoSizeMinTextSize="12sp"
+                        app:autoSizeMaxTextSize="26sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/text_primary" />
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:layout_marginTop="4dp"
+                        android:textSize="11sp"
+                        android:textColor="@color/text_secondary"
+                        android:text="penjualan kotor" />
+                </LinearLayout>
+                <LinearLayout
+                    android:background="@drawable/bg_card_white"
+                    android:padding="16dp"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_margin="6dp"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text="Laba kotor"
+                        android:textSize="12sp"
+                        android:textColor="@color/text_secondary" />
+                    <TextView
+                        android:id="@+id/tvKpiLaba"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:layout_marginTop="6dp"
+                        android:maxLines="1"
+                        app:autoSizeTextType="uniform"
+                        app:autoSizeMinTextSize="12sp"
+                        app:autoSizeMaxTextSize="26sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/emerald" />
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:layout_marginTop="4dp"
+                        android:textSize="11sp"
+                        android:textColor="@color/text_secondary"
+                        android:text="omzet - modal" />
+                </LinearLayout>
+            </LinearLayout>
+            <LinearLayout
+                android:orientation="horizontal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+                <LinearLayout
+                    android:background="@drawable/bg_card_white"
+                    android:padding="16dp"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_margin="6dp"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text="Transaksi"
+                        android:textSize="12sp"
+                        android:textColor="@color/text_secondary" />
+                    <TextView
+                        android:id="@+id/tvKpiTrx"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:layout_marginTop="6dp"
+                        android:maxLines="1"
+                        app:autoSizeTextType="uniform"
+                        app:autoSizeMinTextSize="12sp"
+                        app:autoSizeMaxTextSize="26sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/text_primary" />
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:layout_marginTop="4dp"
+                        android:textSize="11sp"
+                        android:textColor="@color/text_secondary"
+                        android:text="nota selesai" />
+                </LinearLayout>
+                <LinearLayout
+                    android:background="@drawable/bg_card_white"
+                    android:padding="16dp"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_margin="6dp"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text="Rata-rata nota"
+                        android:textSize="12sp"
+                        android:textColor="@color/text_secondary" />
+                    <TextView
+                        android:id="@+id/tvKpiAvg"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:layout_marginTop="6dp"
+                        android:maxLines="1"
+                        app:autoSizeTextType="uniform"
+                        app:autoSizeMinTextSize="12sp"
+                        app:autoSizeMaxTextSize="26sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/text_primary" />
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:layout_marginTop="4dp"
+                        android:textSize="11sp"
+                        android:textColor="@color/text_secondary"
+                        android:text="omzet / transaksi" />
+                </LinearLayout>
+            </LinearLayout>
+            <LinearLayout
+                android:background="@drawable/bg_card_white"
+                android:padding="20dp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_margin="6dp"
+                android:orientation="vertical">
+                <TextView
+                    style="@style/CardTitle"
+                    android:text="Omzet &amp; Laba per Produk"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Bar hijau = omzet, bar emas = laba. Periode mengikuti pilihan di atas."
+                    android:textSize="12sp"
+                    android:textColor="@color/text_secondary"
+                    android:layout_marginTop="2dp" />
+                <LinearLayout
+                    android:id="@+id/layoutProfitChart"
+                    android:layout_marginTop="16dp"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+                <TextView
+                    android:id="@+id/tvProfitChartEmpty"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:padding="16dp"
+                    android:textSize="14sp"
+                    android:textColor="@color/text_secondary"
+                    android:text="Belum ada transaksi pada periode ini."
+                    android:visibility="gone" />
+            </LinearLayout>
+            <LinearLayout
+                android:background="@drawable/bg_card_white"
+                android:padding="20dp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_margin="6dp"
+                android:orientation="vertical">
+                <TextView
+                    style="@style/CardTitle"
+                    android:text="Ringkasan Metode Pembayaran"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Bar = bagian dari seluruh omzet pada periode ini."
+                    android:textSize="12sp"
+                    android:textColor="@color/text_secondary"
+                    android:layout_marginTop="2dp" />
+                <LinearLayout
+                    android:id="@+id/layoutMethodChart"
+                    android:layout_marginTop="16dp"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+                <TextView
+                    android:id="@+id/tvMethodChartEmpty"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:padding="16dp"
+                    android:textSize="14sp"
+                    android:textColor="@color/text_secondary"
+                    android:text="Belum ada transaksi pada periode ini."
+                    android:visibility="gone" />
+            </LinearLayout>
+            <!-- Apa fungsi: pengaturan QRIS milik toko yang sedang masuk | Cara kerja: pratinjau gambar + tombol memilih gambar dari galeri; alamat gambar disimpan per akun di SharedPreferences -->
+            <LinearLayout
+                android:background="@drawable/bg_card_white"
+                android:padding="20dp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_margin="6dp"
+                android:orientation="vertical">
+                <TextView
+                    style="@style/CardTitle"
+                    android:text="Pengaturan QRIS Toko"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Gambar QRIS ini hanya milik akun toko Anda dan ditampilkan saat pelanggan membayar dengan QRIS."
+                    android:textSize="12sp"
+                    android:textColor="@color/text_secondary"
+                    android:layout_marginTop="2dp" />
+                <ImageView
+                    android:id="@+id/ivQrisPreview"
+                    android:layout_width="180dp"
+                    android:layout_height="180dp"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_qris_box"
+                    android:padding="8dp"
+                    android:scaleType="fitCenter"
+                    android:contentDescription="Pratinjau QRIS"
+                    android:visibility="gone" />
+                <TextView
+                    android:id="@+id/tvQrisStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:layout_marginTop="10dp"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/text_secondary" />
+                <TextView
+                    style="@style/ButtonGreen"
+                    android:text="Pilih / Ganti Gambar QRIS"
+                    android:onClick="onQrisPickClick"
+                    android:layout_marginTop="14dp"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+                <TextView
+                    style="@style/ButtonOutline"
+                    android:text="Hapus QRIS"
+                    android:onClick="onQrisRemoveClick"
+                    android:layout_marginTop="8dp"
+                    android:id="@+id/btnQrisRemove"
+                    android:visibility="gone"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+            </LinearLayout>
+            <!-- Apa fungsi: informasi akun + tombol keluar | Cara kerja: menekan "Keluar Akun" menghapus sesi tersimpan sehingga aplikasi kembali ke layar login -->
+            <LinearLayout
+                android:background="@drawable/bg_card_white"
+                android:padding="16dp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_margin="6dp"
+                android:orientation="vertical">
+                <TextView
+                    android:id="@+id/tvAccountName"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:textSize="14sp"
+                    android:textColor="@color/text_secondary" />
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Keluar Akun"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/red_dark"
+                    android:gravity="center"
+                    android:layout_marginTop="12dp"
+                    android:padding="16dp"
+                    android:background="@drawable/bg_card_red_soft"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:onClick="onLogoutClick" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+    <include
+        layout="@layout/view_bottom_nav"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+</LinearLayout>

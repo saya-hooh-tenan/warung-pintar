@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  APA FUNGSI FILE INI : layar login: tab "Masuk" dan "Buat Akun Baru", form username + password.
+  CARA KERJANYA       : ScrollView membuat form tetap bisa digulir saat keyboard muncul. Java (LoginActivity) mengganti teks, kolom konfirmasi, dan tombol sesuai mode yang dipilih.
+-->
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@drawable/bg_system_bars_login"
+    android:fitsSystemWindows="true">
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true">
+        <LinearLayout
+            android:layout_height="match_parent"
+            android:layout_width="match_parent"
+            android:orientation="vertical">
+            <!-- Apa fungsi: header hijau tua dengan logo dan nama aplikasi | Cara kerja: LinearLayout vertikal berwarna forest; isinya badge emas, judul dua warna, dan subjudul -->
+            <LinearLayout
+                android:background="@color/forest"
+                android:gravity="center_horizontal"
+                android:paddingTop="40dp"
+                android:paddingBottom="72dp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+                <TextView
+                    android:layout_width="84dp"
+                    android:layout_height="84dp"
+                    android:background="@drawable/bg_icon_badge"
+                    android:gravity="center"
+                    android:text="🛒"
+                    android:textSize="40sp" />
+                <LinearLayout
+                    android:orientation="horizontal"
+                    android:layout_width="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:layout_height="wrap_content">
+                    <TextView
+                        android:text="Warung"
+                        android:textSize="32sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/white"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+                    <TextView
+                        android:text="Pintar"
+                        android:textSize="32sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/gold"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+                </LinearLayout>
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Kasir &amp; Manajemen Stok Warung"
+                    android:textSize="14sp"
+                    android:textColor="@color/forest_soft"
+                    android:layout_marginTop="6dp" />
+            </LinearLayout>
+            <!-- Apa fungsi: kartu putih berisi form login / pendaftaran | Cara kerja: kartu menimpa header hijau karena marginTop negatif (-28dp); sudut atasnya membulat 24dp -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_sheet_top"
+                android:layout_marginTop="-28dp"
+                android:padding="24dp"
+                android:orientation="vertical">
+                <LinearLayout
+                    android:orientation="horizontal"
+                    android:background="@drawable/bg_segment"
+                    android:padding="4dp"
+                    android:layout_marginBottom="4dp"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+                    <TextView
+                        android:id="@+id/segLogin"
+                        style="@style/Segment"
+                        android:text="Masuk"
+                        android:tag="Login"
+                        android:onClick="onModeClick"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="wrap_content" />
+                    <TextView
+                        android:id="@+id/segRegister"
+                        style="@style/Segment"
+                        android:text="Buat Akun Baru"
+                        android:tag="Register"
+                        android:onClick="onModeClick"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="wrap_content" />
+                </LinearLayout>
+                <TextView
+                    android:id="@+id/tvLoginTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Selamat datang"
+                    android:textSize="24sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/text_primary"
+                    android:gravity="center"
+                    android:layout_marginTop="16dp" />
+                <TextView
+                    android:id="@+id/tvLoginSubtitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Masuk untuk mulai berjualan"
+                    android:textSize="14sp"
+                    android:textColor="@color/text_secondary"
+                    android:layout_marginTop="4dp"
+                    android:gravity="center" />
+                <TextView
+                    style="@style/FieldLabel"
+                    android:text="Username"
+                    android:layout_marginTop="20dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+                <EditText
+                    android:id="@+id/etUsername"
+                    style="@style/FieldInput"
+                    android:hint="Masukkan username"
+                    android:inputType="text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+                <TextView
+                    style="@style/FieldLabel"
+                    android:text="Password"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+                <EditText
+                    android:id="@+id/etPassword"
+                    style="@style/FieldInput"
+                    android:hint="Masukkan password"
+                    android:inputType="textPassword"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+                <!-- Apa fungsi: kolom "Ulangi password" khusus mode Buat Akun Baru | Cara kerja: disembunyikan (gone) saat mode Masuk; Java menampilkannya saat tab Buat Akun Baru dipilih -->
+                <LinearLayout
+                    android:id="@+id/layoutConfirm"
+                    android:visibility="gone"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+                    <TextView
+                        style="@style/FieldLabel"
+                        android:text="Ulangi password"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+                    <EditText
+                        android:id="@+id/etConfirmPassword"
+                        style="@style/FieldInput"
+                        android:hint="Ketik ulang password"
+                        android:inputType="textPassword"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+                </LinearLayout>
+                <TextView
+                    android:id="@+id/tvLoginMessage"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/red"
+                    android:gravity="center" />
+                <TextView
+                    style="@style/ButtonGreen"
+                    android:text="Masuk"
+                    android:onClick="onLoginClick"
+                    android:layout_marginTop="12dp"
+                    android:id="@+id/btnLoginAction"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="24dp"
+                    android:background="@drawable/bg_demo_pill"
+                    android:text="Demo: admin / 1234"
+                    android:textSize="13sp"
+                    android:textColor="@color/text_secondary"
+                    android:gravity="center"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

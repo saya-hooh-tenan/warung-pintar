@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  APA FUNGSI : tombol + bulat hijau pada baris produk mode List.
+  CARA KERJA : shape oval berwarna emerald.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <solid android:color="@color/emerald" />
+</shape>

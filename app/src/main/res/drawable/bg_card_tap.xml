@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  APA FUNGSI : kartu putih yang bisa diketuk.
+  CARA KERJA : sama seperti bg_card_white tetapi dibungkus ripple (animasi sentuhan); mask menjaga ripple tetap di dalam sudut membulat.
+-->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#1A000000">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/card_white" />
+            <corners android:radius="16dp" />
+            <stroke android:width="1dp" android:color="@color/card_border" />
+        </shape>
+    </item>
+    <item android:id="@android:id/mask">
+        <shape android:shape="rectangle">
+            <solid android:color="#000000" />
+            <corners android:radius="16dp" />
+        </shape>
+    </item>
+</ripple>

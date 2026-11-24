@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  APA FUNGSI FILE INI : satu produk pada diagram Omzet & Laba: batang hijau (omzet) dan batang emas (laba).
+  CARA KERJANYA       : cara kerja panjang batang sama seperti item_bar_row.
+-->
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_marginBottom="14dp"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+    <TextView
+        android:id="@+id/tvBar2Label"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textSize="13sp"
+        android:textStyle="bold"
+        android:textColor="@color/text_primary"
+        android:maxLines="1"
+        android:ellipsize="end" />
+    <LinearLayout
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:layout_marginTop="6dp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+        <TextView
+            android:layout_width="46dp"
+            android:layout_height="wrap_content"
+            android:text="Omzet"
+            android:textSize="11sp"
+            android:textColor="@color/text_secondary" />
+        <LinearLayout
+            android:orientation="horizontal"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="12dp"
+            android:background="@drawable/bg_track"
+            android:weightSum="100">
+            <View
+                android:id="@+id/viewBar2Omzet"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="0"
+                android:background="@drawable/bg_bar_green" />
+        </LinearLayout>
+        <TextView
+            android:id="@+id/tvBar2Omzet"
+            android:layout_width="84dp"
+            android:layout_height="wrap_content"
+            android:gravity="end"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:textColor="@color/emerald" />
+    </LinearLayout>
+    <LinearLayout
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:layout_marginTop="6dp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+        <TextView
+            android:layout_width="46dp"
+            android:layout_height="wrap_content"
+            android:text="Laba"
+            android:textSize="11sp"
+            android:textColor="@color/text_secondary" />
+        <LinearLayout
+            android:orientation="horizontal"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="12dp"
+            android:background="@drawable/bg_track"
+            android:weightSum="100">
+            <View
+                android:id="@+id/viewBar2Laba"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="0"
+                android:background="@drawable/bg_bar_gold" />
+        </LinearLayout>
+        <TextView
+            android:id="@+id/tvBar2Laba"
+            android:layout_width="84dp"
+            android:layout_height="wrap_content"
+            android:gravity="end"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:textColor="@color/amber_dark" />
+    </LinearLayout>
+</LinearLayout>

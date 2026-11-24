@@ -1,0 +1,196 @@
+package com.example.warungpintar;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.view.View;
+import android.widget.EditText;
+import android.widget.TextView;
+
+import androidx.appcompat.app.AppCompatActivity;
+
+import com.example.warungpintar.data.DataStore;
+import com.example.warungpintar.util.ProductHelper;
+import com.example.warungpintar.util.UiHelper;
+
+// === KONSTRUKSI: PACKAGE ===
+// APA FUNGSI : file ini berada di package utama "com.example.warungpintar" (layar-layar aplikasi).
+// CARA KERJA : data ada di ".data" (DataStore) dan alat bantu ada di ".util" (ProductHelper, UiHelper).
+
+/**
+ * LAYAR LOGIN: masuk dengan akun yang sudah ada, atau "Buat Akun Baru".
+ * File layout: res/layout/activity_login.xml
+ *
+ * Cara kerja sebuah layar di Android:
+ *   1. onCreate() berjalan ketika layar dibuka -> kita menghubungkan view XML ke variabel Java.
+ *   2. Tombol di XML punya android:onClick="onLoginClick" -> saat diketuk, Android memanggil
+ *      method onLoginClick() di bawah.
+ *
+ * LOGIN OTOMATIS: jika di HP ini ada sesi tersimpan (loggedInUsername), layar login dilewati
+ * dan CashierActivity langsung dibuka. Sesi hanya dihapus saat pengguna menekan "Keluar Akun".
+ */
+public class LoginActivity extends AppCompatActivity {
+
+    // Variabel yang menunjuk ke view di XML
+    private EditText etUsername, etPassword, etConfirmPassword;
+    private TextView tvLoginMessage, tvLoginTitle, tvLoginSubtitle, btnLoginAction, segLogin, segRegister;
+    private View layoutConfirm;
+
+    private boolean isRegisterMode = false;   // false = tab "Masuk", true = tab "Buat Akun Baru"
+    private int failedAttempts = 0;           // menghitung login yang salah
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        // APA FUNGSI : membuka penyimpanan permanen dan melewati layar login bila sudah ada sesi.
+        // CARA KERJA : ensureLoaded membaca "loggedInUsername" dari SharedPreferences. Jika isinya
+        //              ada, kita langsung membuka CashierActivity, menutup layar ini, dan keluar
+        //              dari onCreate dengan return (layout login tidak sempat ditampilkan).
+        DataStore.ensureLoaded(this);
+        if (!DataStore.loggedInUser.isEmpty()) {
+            startActivity(new Intent(this, CashierActivity.class));
+            finish();
+            return;
+        }
+
+        // APA FUNGSI : menampilkan layout dan menghubungkan semua view.
+        // CARA KERJA : setContentView memuat activity_login.xml; findViewById mencari
+        //              view yang android:id-nya sama dengan nama di dalam kurung, di XML itu.
+        setContentView(R.layout.activity_login);
+        etUsername = findViewById(R.id.etUsername);
+        etPassword = findViewById(R.id.etPassword);
+        etConfirmPassword = findViewById(R.id.etConfirmPassword);
+        tvLoginMessage = findViewById(R.id.tvLoginMessage);
+        tvLoginTitle = findViewById(R.id.tvLoginTitle);
+        tvLoginSubtitle = findViewById(R.id.tvLoginSubtitle);
+        btnLoginAction = findViewById(R.id.btnLoginAction);
+        segLogin = findViewById(R.id.segLogin);
+        segRegister = findViewById(R.id.segRegister);
+        layoutConfirm = findViewById(R.id.layoutConfirm);
+
+        updateMode();
+    }
+
+    // ===============================================================
+    // TAB "MASUK" <-> "BUAT AKUN BARU"
+    // ===============================================================
+
+    // APA FUNGSI : dua tombol tab di bagian atas kartu putih.
+    // CARA KERJA : tag tombol berisi "Login" atau "Register". Kita simpan pilihannya di variabel
+    //              boolean isRegisterMode, lalu menggambar ulang tampilan dan menghapus pesan lama.
+    public void onModeClick(View view) {
+        isRegisterMode = view.getTag().toString().equals("Register");
+        tvLoginMessage.setText("");
+        updateMode();
+    }
+
+    // APA FUNGSI : menyesuaikan tampilan dengan mode yang dipilih.
+    // CARA KERJA : if-else: mode daftar menampilkan kolom "Ulangi password" dan mengganti teks
+    //              judul + tombol; mode masuk menyembunyikan kolom itu (View.GONE).
+    private void updateMode() {
+        UiHelper.setSegmentLook(this, segLogin, !isRegisterMode);
+        UiHelper.setSegmentLook(this, segRegister, isRegisterMode);
+
+        // === KONSTRUKSI: IF-ELSE ===
+        if (isRegisterMode) {
+            tvLoginTitle.setText("Buat akun toko");
+            tvLoginSubtitle.setText("Daftarkan username dan password baru");
+            layoutConfirm.setVisibility(View.VISIBLE);
+            btnLoginAction.setText("Buat Akun");
+        } else {
+            tvLoginTitle.setText("Selamat datang");
+            tvLoginSubtitle.setText("Masuk untuk mulai berjualan");
+            layoutConfirm.setVisibility(View.GONE);
+            btnLoginAction.setText("Masuk");
+        }
+    }
+
+    // Dipanggil tombol utama (android:onClick="onLoginClick"): masuk ATAU buat akun, tergantung mode
+    public void onLoginClick(View view) {
+        if (isRegisterMode) {
+            registerAccount();
+        } else {
+            loginAccount();
+        }
+    }
+
+    // ===============================================================
+    // MASUK
+    // ===============================================================
+    private void loginAccount() {
+
+        // APA FUNGSI : membaca isian pengguna.
+        // CARA KERJA : getText().toString() mengambil teks; trim() membuang spasi di awal dan akhir.
+        // === KONSTRUKSI: METHOD STRING ===
+        String username = etUsername.getText().toString().trim();
+        String password = etPassword.getText().toString().trim();
+
+        // APA FUNGSI : berhenti jika ada kolom kosong.
+        // CARA KERJA : isEmpty() bernilai true untuk "" -> tampilkan pesan lalu keluar dengan return.
+        // === KONSTRUKSI: IF-ELSE ===
+        if (username.isEmpty() || password.isEmpty()) {
+            tvLoginMessage.setText("Username dan password harus diisi.");
+            return;
+        }
+
+        // APA FUNGSI : memeriksa username + password terhadap semua akun yang terdaftar.
+        // CARA KERJA : DataStore.checkPassword mencari akunnya (equalsIgnoreCase: "ADMIN" = "admin")
+        //              lalu membandingkan password dengan equals() (huruf besar/kecil berpengaruh).
+        if (DataStore.checkPassword(username, password)) {
+            DataStore.loginUser(username);   // simpan sesi + muat data akun ini
+            openCashier();
+        } else {
+            failedAttempts++;
+            tvLoginMessage.setText("Username atau password salah. Percobaan ke-" + failedAttempts);
+            etPassword.setText("");
+        }
+    }
+
+    // ===============================================================
+    // BUAT AKUN BARU
+    // ===============================================================
+    private void registerAccount() {
+        String username = etUsername.getText().toString().trim();
+        String password = etPassword.getText().toString().trim();
+        String confirm = etConfirmPassword.getText().toString().trim();
+
+        // APA FUNGSI : rangkaian pemeriksaan sebelum akun dibuat.
+        // CARA KERJA : setiap if memeriksa satu syarat. Jika gagal, tampilkan pesan lalu return
+        //              sehingga pemeriksaan berikutnya (dan penyimpanan) tidak dijalankan.
+        if (username.isEmpty() || password.isEmpty() || confirm.isEmpty()) {
+            tvLoginMessage.setText("Semua kolom harus diisi.");
+            return;
+        }
+        if (!ProductHelper.isValidUsername(username)) {
+            tvLoginMessage.setText("Username 3-20 karakter: hanya huruf, angka, atau _");
+            return;
+        }
+        if (!ProductHelper.isValidPassword(password)) {
+            tvLoginMessage.setText("Password 4-30 karakter dan tanpa tanda | atau ;");
+            return;
+        }
+        if (!password.equals(confirm)) {
+            tvLoginMessage.setText("Password dan ulangi password tidak sama.");
+            return;
+        }
+
+        // APA FUNGSI : mencegah username kembar.
+        // CARA KERJA : DataStore.usernameExists menelusuri SEMUA akun dengan perulangan dan
+        //              membandingkan nama memakai trim().equalsIgnoreCase(...).
+        if (DataStore.usernameExists(username)) {
+            tvLoginMessage.setText("Username sudah digunakan, pilih nama lain");
+            return;
+        }
+
+        // Semua syarat terpenuhi: simpan akun, langsung masuk. Data akun baru dimulai dari 0.
+        DataStore.registerAccount(username, password);
+        DataStore.loginUser(username);
+        openCashier();
+    }
+
+    // Membuka tab Kasir dan menutup layar login (tombol Back tidak kembali ke login)
+    private void openCashier() {
+        startActivity(new Intent(this, CashierActivity.class));
+        finish();
+    }
+}
