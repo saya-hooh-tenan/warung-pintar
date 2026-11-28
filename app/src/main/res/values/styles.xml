@@ -2,11 +2,12 @@
 <!--
   APA FUNGSI : gaya (style) yang bisa dipakai ulang supaya atribut yang sama tidak ditulis berulang-ulang.
   CARA KERJA : layout memakai atribut style yang menunjuk ke nama gaya. SETIAP style di bawah menetapkan layout_width dan
-              layout_height; elemen di layout tetap boleh menimpa nilainya. Semua pil / chip / tombol
-              memakai gravity=center sehingga teks selalu di tengah.
+              layout_height; elemen di layout tetap boleh menimpa nilainya (nilai di elemen LEBIH MENANG daripada nilai di style).
+              Semua pil / chip / tombol memakai gravity=center sehingga teks selalu di tengah.
 -->
 <resources>
 
+    <!-- Apa fungsi: judul kartu Bento | Cara kerja: teks tebal 17sp selebar kartu -->
     <style name="CardTitle">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
@@ -15,6 +16,7 @@
         <item name="android:textColor">@color/text_primary</item>
     </style>
 
+    <!-- Apa fungsi: judul besar halaman (Kasir, Riwayat, Stok, Laporan) | Cara kerja: teks tebal 28sp -->
     <style name="PageTitle">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
@@ -23,6 +25,7 @@
         <item name="android:textColor">@color/text_primary</item>
     </style>
 
+    <!-- Apa fungsi: label kecil di atas kolom isian | Cara kerja: teks abu-abu 12sp tebal dengan jarak atas 14dp -->
     <style name="FieldLabel">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
@@ -32,6 +35,7 @@
         <item name="android:layout_marginTop">14dp</item>
     </style>
 
+    <!-- Apa fungsi: kolom isian (EditText) | Cara kerja: latar bg_input (sudut 12dp), tinggi minimal 50dp, satu baris -->
     <style name="FieldInput">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
@@ -48,6 +52,7 @@
         <item name="android:importantForAutofill">no</item>
     </style>
 
+    <!-- Apa fungsi: tombol utama hijau | Cara kerja: latar bg_button_green (sudut 12dp + ripple), teks putih di tengah -->
     <style name="ButtonGreen">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
@@ -63,6 +68,7 @@
         <item name="android:focusable">true</item>
     </style>
 
+    <!-- Apa fungsi: tombol putih bergaris tepi | Cara kerja: latar bg_button_outline (sudut 12dp + ripple) -->
     <style name="ButtonOutline">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
@@ -78,6 +84,7 @@
         <item name="android:focusable">true</item>
     </style>
 
+    <!-- Apa fungsi: chip kategori / filter | Cara kerja: kapsul penuh (bg_chip_normal, sudut 50dp); Java menggantinya ke bg_chip_selected saat dipilih -->
     <style name="Chip">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
@@ -93,6 +100,7 @@
         <item name="android:focusable">true</item>
     </style>
 
+    <!-- Apa fungsi: satu bagian tombol segmen (toggle) | Cara kerja: lebar 0dp + weight 1 = semua bagian sama lebar -->
     <style name="Segment">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">wrap_content</item>
@@ -109,6 +117,7 @@
         <item name="android:focusable">true</item>
     </style>
 
+    <!-- Apa fungsi: pil status kecil (Aman, Menipis, Habis, Masuk, Keluar) | Cara kerja: teks 11sp tebal di tengah; warna latar diatur Java -->
     <style name="Pill">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
@@ -120,6 +129,25 @@
         <item name="android:textSize">11sp</item>
         <item name="android:textStyle">bold</item>
         <item name="android:singleLine">true</item>
+    </style>
+
+    <!-- BARU - Apa fungsi: judul pada tampilan kosong (empty state) | Cara kerja: teks tebal 16sp rata tengah -->
+    <style name="EmptyTitle">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/text_primary</item>
+    </style>
+
+    <!-- BARU - Apa fungsi: subjudul pada tampilan kosong | Cara kerja: teks abu-abu 13sp rata tengah, boleh lebih dari satu baris -->
+    <style name="EmptySubtitle">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/text_secondary</item>
     </style>
 
 </resources>

@@ -23,6 +23,9 @@
     <color name="blue_dark">#1F5A99</color>
     <color name="purple_soft">#EFE7F8</color>
 
+    <!-- BARU: warna garis "Laba" pada Grafik Tren (Amber Gold). Garis "Omzet" memakai @color/emerald -->
+    <color name="amber_gold">#D97706</color>
+
     <!-- Warna layar, kartu, garis tepi, dan lintasan diagram -->
     <color name="bg_screen">#F5F6F2</color>
     <color name="card_white">#FFFFFF</color>

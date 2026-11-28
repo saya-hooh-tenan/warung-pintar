@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  APA FUNGSI : kartu putih dengan sudut atas membulat 24dp.
-  CARA KERJA : dipakai kartu login dan popup keranjang; hanya sudut kiri-atas dan kanan-atas yang membulat.
+  APA FUNGSI : kartu putih dengan sudut ATAS membulat 16dp.
+  CARA KERJA : dipakai kartu login dan popup keranjang (bottom sheet); hanya sudut kiri-atas dan kanan-atas yang
+               membulat, dengan radius 16dp yang sama seperti semua kartu dan dialog lain.
 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="@color/card_white" />
-    <corners android:topLeftRadius="24dp" android:topRightRadius="24dp" />
+    <corners android:topLeftRadius="16dp" android:topRightRadius="16dp" />
 </shape>

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  APA FUNGSI FILE INI : BARU: tampilan kosong (empty state) yang dipakai ulang di banyak layar lewat <include>:
+                        ikon vektor bulat di tengah + judul + subjudul penjelas.
+  CARA KERJANYA       : tiap <include> diberi android:id sendiri (mis. emptyProducts). Java memanggil
+                        UiHelper.showEmptyState(view, ikon, judul, subjudul) untuk mengisi ikon dan teksnya,
+                        lalu UiHelper.hideEmptyState(view) untuk menyembunyikannya lagi. Karena ikon dan teks
+                        diisi dari Java, satu layout ini bisa dipakai untuk "belum ada barang", "tidak ditemukan", dst.
+-->
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/layoutEmptyState"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:paddingStart="24dp"
+    android:paddingEnd="24dp"
+    android:paddingTop="28dp"
+    android:paddingBottom="28dp"
+    android:visibility="gone">
+    <!-- Apa fungsi: ikon di dalam lingkaran hijau muda | Cara kerja: ImageView 88dp berlatar lingkaran, padding 24dp membuat ikon 40dp di tengah -->
+    <ImageView
+        android:id="@+id/ivEmptyIcon"
+        android:layout_width="88dp"
+        android:layout_height="88dp"
+        android:padding="24dp"
+        android:background="@drawable/bg_empty_circle"
+        android:scaleType="fitCenter"
+        android:importantForAccessibility="no"
+        android:contentDescription="@null" />
+    <!-- Apa fungsi: judul tampilan kosong | Cara kerja: teks diisi Java; gaya EmptyTitle (tebal, rata tengah) -->
+    <TextView
+        android:id="@+id/tvEmptyTitle"
+        style="@style/EmptyTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp" />
+    <!-- Apa fungsi: subjudul berisi petunjuk langkah berikutnya | Cara kerja: teks diisi Java; gaya EmptySubtitle -->
+    <TextView
+        android:id="@+id/tvEmptySubtitle"
+        style="@style/EmptySubtitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp" />
+</LinearLayout>

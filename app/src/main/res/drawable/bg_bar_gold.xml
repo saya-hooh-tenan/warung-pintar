@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   APA FUNGSI : batang diagram emas.
-  CARA KERJA : solid gold bersudut 8dp.
+  CARA KERJA : solid gold berbentuk kapsul (sudut 50dp).
 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="@color/gold" />
-    <corners android:radius="8dp" />
+    <corners android:radius="50dp" />
 </shape>

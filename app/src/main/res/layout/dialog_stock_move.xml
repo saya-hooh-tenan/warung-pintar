@@ -104,7 +104,8 @@
             style="@style/FieldInput"
             android:hint="Berapa buah?"
             android:inputType="number"
-            android:layout_width="wrap_content"
+                    android:maxLength="15"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content" />
         <TextView
             style="@style/FieldLabel"
@@ -116,7 +117,7 @@
             style="@style/FieldInput"
             android:hint="Contoh: kulakan, rusak"
             android:inputType="text"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content" />
         <LinearLayout
             android:orientation="horizontal"

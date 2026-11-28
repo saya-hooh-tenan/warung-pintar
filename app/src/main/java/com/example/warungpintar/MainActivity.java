@@ -27,10 +27,16 @@ import com.example.warungpintar.util.UiHelper;
  *
  * "implements View.OnClickListener" = layar ini bereaksi saat baris produk, tombol "Edit", atau
  * pilihan produk di popup Masuk/Keluar diketuk. View-view itu dibuat oleh kode, bukan oleh XML.
+ *
+ * Harga, modal, dan stok bertipe long dan TIDAK punya batas atas buatan (hanya pengaman agar perkalian tidak meluap).
  */
 public class MainActivity extends AppCompatActivity implements View.OnClickListener {
 
     private static final int REQUEST_PICK_IMAGE = 1001;   // tanda pengenal jawaban galeri untuk FOTO PRODUK
+
+    // APA FUNGSI : jumlah catatan log terbaru yang digambar sekaligus.
+    // CARA KERJA : BUKAN batas data (semua log tetap tersimpan). Menggambar ribuan kartu sekaligus membuat layar berat.
+    private static final int MAX_LOGS_SHOWN = 100;
 
     // ---- Status layar ----
     private boolean showLog = false;        // false = Daftar stok, true = Log pergerakan
@@ -39,10 +45,11 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
 
     // ---- View milik layar ----
     private TextView segStockList, segStockLog;
-    private TextView tvKpiTotal, tvKpiCritical, tvKpiLow, tvKpiValue, tvEmptyList, tvEmptyLog;
+    private TextView tvKpiTotal, tvKpiCritical, tvKpiLow, tvKpiValue, tvLogMore;
     private TextView chipSortAll, chipSortPrice, chipSortStock, chipLogAll, chipLogMasuk, chipLogKeluar;
     private EditText etSearch;
-    private LinearLayout layoutStockPanel, layoutLogPanel, layoutProductList, layoutLogList;
+    private LinearLayout layoutContent, layoutStockPanel, layoutLogPanel, layoutProductList, layoutLogList;
+    private View emptyList, emptyLog;   // tampilan kosong daftar stok dan log (include view_empty_state)
 
     // ---- Status + view milik popup TAMBAH / EDIT PRODUK ----
     private Dialog productDialog = null;
@@ -80,8 +87,10 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
         tvKpiCritical = findViewById(R.id.tvKpiCritical);
         tvKpiLow = findViewById(R.id.tvKpiLow);
         tvKpiValue = findViewById(R.id.tvKpiValue);
-        tvEmptyList = findViewById(R.id.tvEmptyList);
-        tvEmptyLog = findViewById(R.id.tvEmptyLog);
+        emptyList = findViewById(R.id.emptyList);
+        emptyLog = findViewById(R.id.emptyLog);
+        tvLogMore = findViewById(R.id.tvLogMore);
+        layoutContent = findViewById(R.id.layoutContent);
         chipSortAll = findViewById(R.id.chipSortAll);
         chipSortPrice = findViewById(R.id.chipSortPrice);
         chipSortStock = findViewById(R.id.chipSortStock);
@@ -101,6 +110,9 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
         updateLogChips();
         showProducts();
         showLogs();
+
+        // Judul, dan dua baris kartu KPI (3 anak pertama) masuk satu per satu
+        UiHelper.animateChildrenEntrance(layoutContent, 3);
     }
 
     // ===============================================================
@@ -165,17 +177,18 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
     private void showProducts() {
         layoutProductList.removeAllViews();
 
-        // APA FUNGSI : pesan ramah saat akun baru belum punya produk.
+        // APA FUNGSI : tampilan kosong yang ramah saat akun baru belum punya produk.
         if (DataStore.productCount == 0) {
-            tvEmptyList.setText("Belum ada barang. Ketuk + Produk untuk menambahkan.");
-            tvEmptyList.setVisibility(View.VISIBLE);
+            UiHelper.showEmptyState(emptyList, R.drawable.ic_empty_box,
+                    "Belum ada barang",
+                    "Ketuk tombol + Produk di atas untuk menambahkan barang pertama toko Anda.");
             return;
         }
 
         // APA FUNGSI : mencari produk yang cocok lalu menyusunnya sesuai urutan terpilih.
         // CARA KERJA : 1) linear search berdasarkan nama, 2) jika tidak ada yang cocok, coba cocokkan
         //              nomor SKU, 3) switch memilih pengurutan buatan sendiri yang akan dijalankan.
-        int[] found = new int[DataStore.MAX_PRODUCTS];
+        int[] found = new int[DataStore.productCount];   // ukuran = jumlah produk saat ini (tanpa batas tetap)
         int count = ProductHelper.searchProducts(etSearch.getText().toString(), "Semua", found);
 
         String keyword = etSearch.getText().toString().trim();
@@ -189,11 +202,12 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
         }
 
         if (count == 0) {
-            tvEmptyList.setText("Barang tidak ditemukan.");
-            tvEmptyList.setVisibility(View.VISIBLE);
+            UiHelper.showEmptyState(emptyList, R.drawable.ic_empty_search,
+                    "Barang tidak ditemukan",
+                    "Coba nama produk atau nomor SKU yang lain.");
             return;
         }
-        tvEmptyList.setVisibility(View.GONE);
+        UiHelper.hideEmptyState(emptyList);
 
         // === KONSTRUKSI: SWITCH-CASE (mode urutan) ===
         switch (sortMode) {
@@ -240,7 +254,10 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
             row.setOnClickListener(this);
             btnEdit.setTag(DataStore.productNames[p]);
             btnEdit.setOnClickListener(this);
+            UiHelper.attachTapAnimation(row);
+            UiHelper.attachTapAnimation(btnEdit);
             layoutProductList.addView(row);
+            UiHelper.animateCardEntrance(row, i);   // masuk bertahap
         }
     }
 
@@ -528,10 +545,11 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
             return;
         }
 
-        // Pemeriksaan 2: teks -> angka (parseNumber menghasilkan -1 jika teks bukan angka valid)
-        int cost = ProductHelper.parseNumber(costText);
-        int sell = ProductHelper.parseNumber(sellText);
-        int stock = ProductHelper.parseNumber(stockText);
+        // Pemeriksaan 2: teks -> angka long (parseNumber menghasilkan -1 jika teks bukan angka valid).
+        // Tidak ada batas harga atau stok selain: angka valid, harga > 0, dan hasil perkalian tidak meluap.
+        long cost = ProductHelper.parseNumber(costText);
+        long sell = ProductHelper.parseNumber(sellText);
+        long stock = ProductHelper.parseNumber(stockText);
 
         if (cost <= 0 || sell <= 0) {
             UiHelper.showMessage(this, "Harga harus berupa angka di atas 0.");
@@ -541,12 +559,9 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
             UiHelper.showMessage(this, "Stok harus berupa angka.");
             return;
         }
-        if (cost > DataStore.MAX_PRICE || sell > DataStore.MAX_PRICE) {
-            UiHelper.showMessage(this, "Harga maksimal " + ProductHelper.formatRupiah(DataStore.MAX_PRICE) + ".");
-            return;
-        }
-        if (stock > DataStore.MAX_STOCK) {
-            UiHelper.showMessage(this, "Stok maksimal " + DataStore.MAX_STOCK + " buah.");
+        // Pengaman overflow: (harga x stok) harus masih bisa dihitung. Batasnya 10^17 (jauh di atas kebutuhan nyata).
+        if (!ProductHelper.fitsTotal(cost, stock) || !ProductHelper.fitsTotal(sell, stock)) {
+            UiHelper.showMessage(this, "Nilai harga x stok terlalu besar untuk dihitung. Kecilkan harga atau stok.");
             return;
         }
         if (sell < cost) {
@@ -585,18 +600,14 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
 
         // === KONSTRUKSI: IF-ELSE === produk BARU versus produk yang DIEDIT
         if (editingIndex == -1) {
-            int newIndex = DataStore.addProduct(name, dialogCategory, emojiToSave, imageToSave, cost, sell, stock);
-            if (newIndex == -1) {
-                UiHelper.showMessage(this, "Penyimpanan penuh (maksimal " + DataStore.MAX_PRODUCTS + " barang).");
-                return;
-            }
+            DataStore.addProduct(name, dialogCategory, emojiToSave, imageToSave, cost, sell, stock);
             if (stock > 0) {
                 DataStore.addMovement(time, name, "Masuk", stock, "Stok awal");
             }
             UiHelper.showMessage(this, name + " berhasil ditambahkan.");
         } else {
             String oldName = DataStore.productNames[editingIndex];
-            int oldStock = DataStore.stocks[editingIndex];
+            long oldStock = DataStore.stocks[editingIndex];
 
             DataStore.updateProduct(editingIndex, name, dialogCategory, emojiToSave, imageToSave, cost, sell, stock);
 
@@ -734,7 +745,7 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
     private void showPickList(String keyword) {
         layoutPickList.removeAllViews();
 
-        int[] found = new int[DataStore.MAX_PRODUCTS];
+        int[] found = new int[DataStore.productCount];
         int count = ProductHelper.searchProducts(keyword, "Semua", found);
 
         int shown = 0;
@@ -749,6 +760,7 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
 
             row.setTag(DataStore.productNames[p]);
             row.setOnClickListener(this);
+            UiHelper.attachTapAnimation(row);
             layoutPickList.addView(row);
 
             shown++;
@@ -794,7 +806,7 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
             return;
         }
 
-        int qty = ProductHelper.parseNumber(etMoveQty.getText().toString());
+        long qty = ProductHelper.parseNumber(etMoveQty.getText().toString());
         if (qty <= 0) {
             UiHelper.showMessage(this, "Jumlah harus berupa angka di atas 0.");
             return;
@@ -805,8 +817,11 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
         // === KONSTRUKSI: SWITCH-CASE (jenis pergerakan stok) ===
         switch (moveType) {
             case "Masuk":   // BARANG MASUK: barang datang, stok NAIK
-                if (DataStore.stocks[index] + qty > DataStore.MAX_STOCK) {
-                    UiHelper.showMessage(this, "Terlalu banyak! Stok maksimal " + DataStore.MAX_STOCK + ".");
+                // Pengaman overflow saja (bukan batas stok): stok baru x harga harus masih bisa dihitung
+                long newStock = DataStore.stocks[index] + qty;
+                if (!ProductHelper.fitsTotal(DataStore.costPrices[index], newStock)
+                        || !ProductHelper.fitsTotal(DataStore.sellPrices[index], newStock)) {
+                    UiHelper.showMessage(this, "Jumlah terlalu besar untuk dihitung.");
                     return;
                 }
                 DataStore.stocks[index] = DataStore.stocks[index] + qty;
@@ -858,11 +873,14 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
         UiHelper.setChipLook(this, chipLogKeluar, logFilter.equals("Keluar"));
     }
 
-    // APA FUNGSI : menggambar catatan log, yang terbaru di atas.
+    // APA FUNGSI : menggambar catatan log, yang terbaru di atas (paling banyak MAX_LOGS_SHOWN kartu sekaligus).
     // CARA KERJA : perulangan "for" yang menghitung MUNDUR (dari catatan terakhir ke pertama);
-    //              switch menentukan apakah sebuah catatan lolos filter; tiap catatan jadi satu kartu.
+    //              switch menentukan apakah sebuah catatan lolos filter; tiap catatan jadi satu kartu
+    //              dengan animasi masuk bertahap. Catatan yang lolos filter tetap dihitung semua (matched)
+    //              walau yang digambar dibatasi supaya layar tetap ringan.
     private void showLogs() {
         layoutLogList.removeAllViews();
+        int matched = 0;
         int shown = 0;
 
         for (int i = DataStore.movementCount - 1; i >= 0; i--) {
@@ -883,6 +901,11 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
             }
             if (!passes) {
                 continue;
+            }
+
+            matched++;
+            if (shown >= MAX_LOGS_SHOWN) {
+                continue;   // sudah cukup kartu digambar; lanjut hanya untuk menghitung
             }
 
             View row = getLayoutInflater().inflate(R.layout.item_log_row, layoutLogList, false);
@@ -906,19 +929,31 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
             }
 
             layoutLogList.addView(row);
+            UiHelper.animateCardEntrance(row, shown);
             shown++;
         }
 
-        // Pesan kosong
+        // Catatan "menampilkan N terbaru" hanya bila ada log yang tidak digambar
+        if (matched > shown) {
+            tvLogMore.setText("Menampilkan " + shown + " catatan terbaru dari " + matched + ".");
+            tvLogMore.setVisibility(View.VISIBLE);
+        } else {
+            tvLogMore.setVisibility(View.GONE);
+        }
+
+        // Tampilan kosong
         if (shown == 0) {
             if (DataStore.movementCount == 0) {
-                tvEmptyLog.setText("Belum ada pergerakan stok.");
+                UiHelper.showEmptyState(emptyLog, R.drawable.ic_empty_receipt,
+                        "Belum ada pergerakan stok",
+                        "Setiap barang masuk, keluar, dan penjualan akan tercatat di sini.");
             } else {
-                tvEmptyLog.setText("Tidak ada data untuk filter ini.");
+                UiHelper.showEmptyState(emptyLog, R.drawable.ic_empty_search,
+                        "Tidak ada data untuk filter ini",
+                        "Pilih jenis pergerakan lain.");
             }
-            tvEmptyLog.setVisibility(View.VISIBLE);
         } else {
-            tvEmptyLog.setVisibility(View.GONE);
+            UiHelper.hideEmptyState(emptyLog);
         }
     }
 

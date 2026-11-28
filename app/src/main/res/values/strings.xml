@@ -1,7 +1,7 @@
 <!--
   APA FUNGSI : teks-teks tetap aplikasi (saat ini hanya nama aplikasi).
-  CARA KERJA : app_name dipakai AndroidManifest dan Android Studio sebagai nama aplikasi.
+  CARA KERJA : app_name dipakai AndroidManifest (android:label) sebagai nama aplikasi di layar HP.
 -->
 <resources>
-    <string name="app_name">Warung pintar</string>
+    <string name="app_name">WarungPintar</string>
 </resources>

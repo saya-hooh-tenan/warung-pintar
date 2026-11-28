@@ -47,10 +47,13 @@
         android:background="@drawable/bg_stepper" />
     <TextView
         android:id="@+id/tvCartQty"
-        android:layout_width="30dp"
+        android:layout_width="36dp"
         android:layout_height="wrap_content"
         android:gravity="center"
-        android:textSize="14sp"
+        android:maxLines="1"
+        app:autoSizeTextType="uniform"
+        app:autoSizeMinTextSize="8sp"
+        app:autoSizeMaxTextSize="14sp"
         android:textStyle="bold"
         android:textColor="@color/text_primary" />
     <TextView
@@ -65,10 +68,13 @@
         android:background="@drawable/bg_stepper" />
     <TextView
         android:id="@+id/tvCartSubtotal"
-        android:layout_width="80dp"
+        android:layout_width="84dp"
         android:layout_height="wrap_content"
         android:gravity="end"
-        android:textSize="13sp"
+        android:maxLines="1"
+        app:autoSizeTextType="uniform"
+        app:autoSizeMinTextSize="8sp"
+        app:autoSizeMaxTextSize="13sp"
         android:textStyle="bold"
         android:textColor="@color/text_primary" />
 </LinearLayout>

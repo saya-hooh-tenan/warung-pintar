@@ -1,118 +1,118 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  APA FUNGSI FILE INI : tab LAPORAN: filter periode, 4 kartu KPI, dua diagram batang, pengaturan QRIS toko, dan keluar akun.
-  CARA KERJANYA       : semua diagram dibuat dari View biasa (tanpa library); Java hanya mengatur layout_weight tiap batang.
+  APA FUNGSI FILE INI : tab LAPORAN: filter periode, 4 kartu KPI, Grafik Tren Omzet & Laba, diagram batang omzet per produk,
+                        ringkasan metode pembayaran, pengaturan QRIS toko, dan keluar akun.
+  CARA KERJANYA       : diagram batang dibuat dari View biasa (Java hanya mengatur layout_weight tiap batang); Grafik Tren digambar
+                        oleh class TrendChartView (Canvas + Paint) tanpa library apa pun.
 -->
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_height="match_parent"
-    android:background="@drawable/bg_system_bars"
-    android:fitsSystemWindows="true"
     android:layout_width="match_parent"
-    android:orientation="vertical">
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@drawable/bg_system_bars"
+    android:fitsSystemWindows="true">
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
         android:background="@color/bg_screen">
+        <!-- Apa fungsi: wadah isi layar | Cara kerja: id layoutContent dipakai Java untuk menganimasikan setiap kartu masuk satu per satu -->
         <LinearLayout
-            android:padding="10dp"
-            android:paddingBottom="24dp"
+            android:id="@+id/layoutContent"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:padding="10dp"
+            android:paddingBottom="24dp">
+            <!-- Apa fungsi: judul halaman | Cara kerja: satu TextView bergaya PageTitle -->
             <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
                 android:layout_marginStart="6dp"
                 android:layout_marginEnd="6dp"
                 android:layout_marginTop="8dp"
-                android:layout_marginBottom="12dp"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content">
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
+                android:layout_marginBottom="12dp">
+                <TextView
+                    style="@style/PageTitle"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical">
-                    <TextView
-                        style="@style/PageTitle"
-                        android:text="Laporan"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content" />
-                </LinearLayout>
+                    android:text="Laporan" />
             </LinearLayout>
-            <!-- Apa fungsi: filter periode laporan | Cara kerja: empat tombol sama lebar; tag = nama periode yang dibaca Java -->
+            <!-- Apa fungsi: filter periode laporan | Cara kerja: empat segmen sama lebar di dalam kapsul 50dp; tag = nama periode yang dibaca Java -->
             <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_margin="6dp"
                 android:orientation="horizontal"
                 android:background="@drawable/bg_segment"
-                android:padding="4dp"
-                android:layout_margin="6dp"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content">
+                android:padding="4dp">
                 <TextView
                     android:id="@+id/segToday"
                     style="@style/Segment"
-                    android:text="Hari ini"
-                    android:tag="Hari ini"
-                    android:onClick="onPeriodClick"
-                    android:textSize="12sp"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
                     android:paddingStart="2dp"
                     android:paddingEnd="2dp"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="wrap_content" />
+                    android:textSize="12sp"
+                    android:text="Hari ini"
+                    android:tag="Hari ini"
+                    android:onClick="onPeriodClick" />
                 <TextView
                     android:id="@+id/segYesterday"
                     style="@style/Segment"
-                    android:text="Kemarin"
-                    android:tag="Kemarin"
-                    android:onClick="onPeriodClick"
-                    android:textSize="12sp"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
                     android:paddingStart="2dp"
                     android:paddingEnd="2dp"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="wrap_content" />
+                    android:textSize="12sp"
+                    android:text="Kemarin"
+                    android:tag="Kemarin"
+                    android:onClick="onPeriodClick" />
                 <TextView
                     android:id="@+id/segWeek"
                     style="@style/Segment"
-                    android:text="Minggu ini"
-                    android:tag="Minggu ini"
-                    android:onClick="onPeriodClick"
-                    android:textSize="12sp"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
                     android:paddingStart="2dp"
                     android:paddingEnd="2dp"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="wrap_content" />
+                    android:textSize="12sp"
+                    android:text="Minggu ini"
+                    android:tag="Minggu ini"
+                    android:onClick="onPeriodClick" />
                 <TextView
                     android:id="@+id/segMonth"
                     style="@style/Segment"
-                    android:text="Bulan ini"
-                    android:tag="Bulan ini"
-                    android:onClick="onPeriodClick"
-                    android:textSize="12sp"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
                     android:paddingStart="2dp"
                     android:paddingEnd="2dp"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="wrap_content" />
+                    android:textSize="12sp"
+                    android:text="Bulan ini"
+                    android:tag="Bulan ini"
+                    android:onClick="onPeriodClick" />
             </LinearLayout>
+            <!-- Apa fungsi: KPI baris 1 (Omzet, Laba kotor) | Cara kerja: dua kartu Bento 16dp sama lebar; angka mengecil otomatis (autoSize) supaya nilai besar tidak terpotong -->
             <LinearLayout
-                android:orientation="horizontal"
-                android:layout_marginTop="6dp"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content">
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:orientation="horizontal">
                 <LinearLayout
-                    android:background="@drawable/bg_card_white"
-                    android:padding="16dp"
                     android:layout_width="0dp"
+                    android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:layout_margin="6dp"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical">
+                    android:orientation="vertical"
+                    android:padding="16dp"
+                    android:background="@drawable/bg_card_white">
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -124,31 +124,31 @@
                         android:id="@+id/tvKpiOmzet"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:gravity="center"
                         android:layout_marginTop="6dp"
+                        android:gravity="center"
                         android:maxLines="1"
                         app:autoSizeTextType="uniform"
-                        app:autoSizeMinTextSize="12sp"
+                        app:autoSizeMinTextSize="10sp"
                         app:autoSizeMaxTextSize="26sp"
                         android:textStyle="bold"
                         android:textColor="@color/text_primary" />
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:gravity="center"
                         android:layout_marginTop="4dp"
+                        android:gravity="center"
+                        android:text="penjualan kotor"
                         android:textSize="11sp"
-                        android:textColor="@color/text_secondary"
-                        android:text="penjualan kotor" />
+                        android:textColor="@color/text_secondary" />
                 </LinearLayout>
                 <LinearLayout
-                    android:background="@drawable/bg_card_white"
-                    android:padding="16dp"
                     android:layout_width="0dp"
+                    android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:layout_margin="6dp"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical">
+                    android:orientation="vertical"
+                    android:padding="16dp"
+                    android:background="@drawable/bg_card_white">
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -160,36 +160,37 @@
                         android:id="@+id/tvKpiLaba"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:gravity="center"
                         android:layout_marginTop="6dp"
+                        android:gravity="center"
                         android:maxLines="1"
                         app:autoSizeTextType="uniform"
-                        app:autoSizeMinTextSize="12sp"
+                        app:autoSizeMinTextSize="10sp"
                         app:autoSizeMaxTextSize="26sp"
                         android:textStyle="bold"
                         android:textColor="@color/emerald" />
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:gravity="center"
                         android:layout_marginTop="4dp"
+                        android:gravity="center"
+                        android:text="omzet - modal"
                         android:textSize="11sp"
-                        android:textColor="@color/text_secondary"
-                        android:text="omzet - modal" />
+                        android:textColor="@color/text_secondary" />
                 </LinearLayout>
             </LinearLayout>
+            <!-- Apa fungsi: KPI baris 2 (Transaksi, Rata-rata nota) | Cara kerja: sama seperti baris 1 -->
             <LinearLayout
-                android:orientation="horizontal"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content">
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
                 <LinearLayout
-                    android:background="@drawable/bg_card_white"
-                    android:padding="16dp"
                     android:layout_width="0dp"
+                    android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:layout_margin="6dp"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical">
+                    android:orientation="vertical"
+                    android:padding="16dp"
+                    android:background="@drawable/bg_card_white">
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -201,31 +202,31 @@
                         android:id="@+id/tvKpiTrx"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:gravity="center"
                         android:layout_marginTop="6dp"
+                        android:gravity="center"
                         android:maxLines="1"
                         app:autoSizeTextType="uniform"
-                        app:autoSizeMinTextSize="12sp"
+                        app:autoSizeMinTextSize="10sp"
                         app:autoSizeMaxTextSize="26sp"
                         android:textStyle="bold"
                         android:textColor="@color/text_primary" />
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:gravity="center"
                         android:layout_marginTop="4dp"
+                        android:gravity="center"
+                        android:text="nota selesai"
                         android:textSize="11sp"
-                        android:textColor="@color/text_secondary"
-                        android:text="nota selesai" />
+                        android:textColor="@color/text_secondary" />
                 </LinearLayout>
                 <LinearLayout
-                    android:background="@drawable/bg_card_white"
-                    android:padding="16dp"
                     android:layout_width="0dp"
+                    android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:layout_margin="6dp"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical">
+                    android:orientation="vertical"
+                    android:padding="16dp"
+                    android:background="@drawable/bg_card_white">
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -237,124 +238,194 @@
                         android:id="@+id/tvKpiAvg"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:gravity="center"
                         android:layout_marginTop="6dp"
+                        android:gravity="center"
                         android:maxLines="1"
                         app:autoSizeTextType="uniform"
-                        app:autoSizeMinTextSize="12sp"
+                        app:autoSizeMinTextSize="10sp"
                         app:autoSizeMaxTextSize="26sp"
                         android:textStyle="bold"
                         android:textColor="@color/text_primary" />
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:gravity="center"
                         android:layout_marginTop="4dp"
+                        android:gravity="center"
+                        android:text="omzet / transaksi"
                         android:textSize="11sp"
-                        android:textColor="@color/text_secondary"
-                        android:text="omzet / transaksi" />
+                        android:textColor="@color/text_secondary" />
                 </LinearLayout>
             </LinearLayout>
+            <!-- ============ BARU: KARTU GRAFIK TREN OMZET & LABA (di bawah KPI, di atas Metode pembayaran) ============ -->
+            <!-- Apa fungsi: kartu Bento 16dp berisi judul, legenda warna, bilah detail, dan grafik | Cara kerja: LinearLayout vertikal; urutan isi: header -> legenda -> bilah detail -> grafik / tampilan kosong -->
             <LinearLayout
-                android:background="@drawable/bg_card_white"
-                android:padding="20dp"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_margin="6dp"
-                android:orientation="vertical">
+                android:orientation="vertical"
+                android:padding="16dp"
+                android:background="@drawable/bg_card_white">
+                <!-- Apa fungsi: header kartu | Cara kerja: judul tebal + keterangan periode -->
                 <TextView
                     style="@style/CardTitle"
-                    android:text="Omzet &amp; Laba per Produk"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content" />
+                    android:layout_height="wrap_content"
+                    android:text="Grafik Tren Omzet &amp; Laba" />
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Per hari, mengikuti periode yang dipilih di atas."
+                    android:textSize="12sp"
+                    android:textColor="@color/text_secondary" />
+                <!-- Apa fungsi: legenda warna garis | Cara kerja: dua pil (sudut 50dp) berisi bulatan ● berwarna: Omzet = Emerald #1E8E5A, Laba = Amber Gold #D97706 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="horizontal">
+                    <TextView
+                        style="@style/Pill"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="8dp"
+                        android:paddingTop="5dp"
+                        android:paddingBottom="5dp"
+                        android:textSize="12sp"
+                        android:background="@drawable/bg_pill_green"
+                        android:textColor="@color/emerald"
+                        android:text="● Omzet" />
+                    <TextView
+                        style="@style/Pill"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:paddingTop="5dp"
+                        android:paddingBottom="5dp"
+                        android:textSize="12sp"
+                        android:background="@drawable/bg_pill_amber"
+                        android:textColor="@color/amber_gold"
+                        android:text="● Laba" />
+                </LinearLayout>
+                <!-- Apa fungsi: bilah detail interaktif | Cara kerja: awalnya berisi petunjuk; saat titik grafik diketuk, TrendChartView menggantinya dengan tanggal + Omzet + Laba titik itu. Dua baris boleh (wrap_content) supaya tidak terpotong di layar 360dp -->
+                <TextView
+                    android:id="@+id/tvChartDetail"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:minHeight="48dp"
+                    android:gravity="center"
+                    android:padding="10dp"
+                    android:background="@drawable/bg_detail_bar"
+                    android:text="Ketuk titik grafik untuk melihat detail"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/emerald" />
+                <!-- Apa fungsi: grafik garis kustom | Cara kerja: View buatan sendiri (TrendChartView) yang menggambar sumbu, garis, area, titik, dan menerima sentuhan. Tinggi tetap 220dp -->
+                <com.example.warungpintar.util.TrendChartView
+                    android:id="@+id/trendChart"
+                    android:layout_width="match_parent"
+                    android:layout_height="220dp"
+                    android:layout_marginTop="8dp"
+                    android:contentDescription="Grafik tren omzet dan laba per hari" />
+                <!-- Apa fungsi: tampilan kosong grafik (belum ada penjualan pada periode ini) | Cara kerja: include view_empty_state; grafik disembunyikan saat ini tampil -->
+                <include
+                    android:id="@+id/emptyTrend"
+                    layout="@layout/view_empty_state"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+            </LinearLayout>
+            <!-- Apa fungsi: kartu diagram batang Omzet & Laba per Produk | Cara kerja: Java menambahkan satu item_bar_row2 untuk setiap produk laris (maks. 8 terbaik) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_margin="6dp"
+                android:orientation="vertical"
+                android:padding="20dp"
+                android:background="@drawable/bg_card_white">
+                <TextView
+                    style="@style/CardTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Omzet &amp; Laba per Produk" />
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
                     android:text="Bar hijau = omzet, bar emas = laba. Periode mengikuti pilihan di atas."
                     android:textSize="12sp"
-                    android:textColor="@color/text_secondary"
-                    android:layout_marginTop="2dp" />
+                    android:textColor="@color/text_secondary" />
                 <LinearLayout
                     android:id="@+id/layoutProfitChart"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
                     android:orientation="vertical" />
-                <TextView
-                    android:id="@+id/tvProfitChartEmpty"
+                <include
+                    android:id="@+id/emptyProfit"
+                    layout="@layout/view_empty_state"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:padding="16dp"
-                    android:textSize="14sp"
-                    android:textColor="@color/text_secondary"
-                    android:text="Belum ada transaksi pada periode ini."
-                    android:visibility="gone" />
+                    android:layout_height="wrap_content" />
             </LinearLayout>
+            <!-- Apa fungsi: kartu Ringkasan Metode Pembayaran | Cara kerja: Java menambahkan tiga batang (Tunai, QRIS, Transfer) berisi persentase dari seluruh omzet -->
             <LinearLayout
-                android:background="@drawable/bg_card_white"
-                android:padding="20dp"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_margin="6dp"
-                android:orientation="vertical">
+                android:orientation="vertical"
+                android:padding="20dp"
+                android:background="@drawable/bg_card_white">
                 <TextView
                     style="@style/CardTitle"
-                    android:text="Ringkasan Metode Pembayaran"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content" />
+                    android:layout_height="wrap_content"
+                    android:text="Ringkasan Metode Pembayaran" />
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
                     android:text="Bar = bagian dari seluruh omzet pada periode ini."
                     android:textSize="12sp"
-                    android:textColor="@color/text_secondary"
-                    android:layout_marginTop="2dp" />
+                    android:textColor="@color/text_secondary" />
                 <LinearLayout
                     android:id="@+id/layoutMethodChart"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
                     android:orientation="vertical" />
-                <TextView
-                    android:id="@+id/tvMethodChartEmpty"
+                <include
+                    android:id="@+id/emptyMethod"
+                    layout="@layout/view_empty_state"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:padding="16dp"
-                    android:textSize="14sp"
-                    android:textColor="@color/text_secondary"
-                    android:text="Belum ada transaksi pada periode ini."
-                    android:visibility="gone" />
+                    android:layout_height="wrap_content" />
             </LinearLayout>
-            <!-- Apa fungsi: pengaturan QRIS milik toko yang sedang masuk | Cara kerja: pratinjau gambar + tombol memilih gambar dari galeri; alamat gambar disimpan per akun di SharedPreferences -->
+            <!-- Apa fungsi: pengaturan QRIS milik toko yang sedang masuk | Cara kerja: pratinjau gambar (bingkai 12dp) + tombol memilih gambar dari galeri; alamat gambar disimpan per akun di SharedPreferences -->
             <LinearLayout
-                android:background="@drawable/bg_card_white"
-                android:padding="20dp"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_margin="6dp"
-                android:orientation="vertical">
+                android:orientation="vertical"
+                android:padding="20dp"
+                android:background="@drawable/bg_card_white">
                 <TextView
                     style="@style/CardTitle"
-                    android:text="Pengaturan QRIS Toko"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content" />
+                    android:layout_height="wrap_content"
+                    android:text="Pengaturan QRIS Toko" />
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
                     android:text="Gambar QRIS ini hanya milik akun toko Anda dan ditampilkan saat pelanggan membayar dengan QRIS."
                     android:textSize="12sp"
-                    android:textColor="@color/text_secondary"
-                    android:layout_marginTop="2dp" />
+                    android:textColor="@color/text_secondary" />
                 <ImageView
                     android:id="@+id/ivQrisPreview"
                     android:layout_width="180dp"
                     android:layout_height="180dp"
                     android:layout_gravity="center_horizontal"
                     android:layout_marginTop="14dp"
-                    android:background="@drawable/bg_qris_box"
                     android:padding="8dp"
+                    android:background="@drawable/bg_qris_box"
                     android:scaleType="fitCenter"
                     android:contentDescription="Pratinjau QRIS"
                     android:visibility="gone" />
@@ -362,36 +433,36 @@
                     android:id="@+id/tvQrisStatus"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
                     android:layout_marginTop="10dp"
+                    android:gravity="center"
                     android:textSize="13sp"
                     android:textStyle="bold"
                     android:textColor="@color/text_secondary" />
                 <TextView
                     style="@style/ButtonGreen"
-                    android:text="Pilih / Ganti Gambar QRIS"
-                    android:onClick="onQrisPickClick"
-                    android:layout_marginTop="14dp"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content" />
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:text="Pilih / Ganti Gambar QRIS"
+                    android:onClick="onQrisPickClick" />
                 <TextView
+                    android:id="@+id/btnQrisRemove"
                     style="@style/ButtonOutline"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
                     android:text="Hapus QRIS"
                     android:onClick="onQrisRemoveClick"
-                    android:layout_marginTop="8dp"
-                    android:id="@+id/btnQrisRemove"
-                    android:visibility="gone"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content" />
+                    android:visibility="gone" />
             </LinearLayout>
             <!-- Apa fungsi: informasi akun + tombol keluar | Cara kerja: menekan "Keluar Akun" menghapus sesi tersimpan sehingga aplikasi kembali ke layar login -->
             <LinearLayout
-                android:background="@drawable/bg_card_white"
-                android:padding="16dp"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_margin="6dp"
-                android:orientation="vertical">
+                android:orientation="vertical"
+                android:padding="16dp"
+                android:background="@drawable/bg_card_white">
                 <TextView
                     android:id="@+id/tvAccountName"
                     android:layout_width="match_parent"
@@ -402,13 +473,13 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:padding="16dp"
+                    android:gravity="center"
                     android:text="Keluar Akun"
                     android:textSize="15sp"
                     android:textStyle="bold"
                     android:textColor="@color/red_dark"
-                    android:gravity="center"
-                    android:layout_marginTop="12dp"
-                    android:padding="16dp"
                     android:background="@drawable/bg_card_red_soft"
                     android:clickable="true"
                     android:focusable="true"
@@ -416,6 +487,7 @@
             </LinearLayout>
         </LinearLayout>
     </ScrollView>
+    <!-- Apa fungsi: tab bar bawah | Cara kerja: layout dipakai ulang lewat include -->
     <include
         layout="@layout/view_bottom_nav"
         android:layout_width="match_parent"

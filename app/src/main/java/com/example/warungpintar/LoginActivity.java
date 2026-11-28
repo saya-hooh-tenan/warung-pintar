@@ -17,7 +17,7 @@ import com.example.warungpintar.util.UiHelper;
 // CARA KERJA : data ada di ".data" (DataStore) dan alat bantu ada di ".util" (ProductHelper, UiHelper).
 
 /**
- * LAYAR LOGIN: masuk dengan akun yang sudah ada, atau "Buat Akun Baru".
+ * LAYAR LOGIN MERCHANT: masuk dengan akun yang sudah ada, atau "Buat Akun Baru".
  * File layout: res/layout/activity_login.xml
  *
  * Cara kerja sebuah layar di Android:
@@ -68,7 +68,20 @@ public class LoginActivity extends AppCompatActivity {
         segRegister = findViewById(R.id.segRegister);
         layoutConfirm = findViewById(R.id.layoutConfirm);
 
+        // APA FUNGSI : pedagang baru (belum ada akun sama sekali di HP ini) langsung diarahkan ke "Buat Akun Baru".
+        // CARA KERJA : DataStore.hasAnyAccount() false -> isRegisterMode = true sebelum tampilan digambar.
+        if (!DataStore.hasAnyAccount()) {
+            isRegisterMode = true;
+        }
+
         updateMode();
+
+        // APA FUNGSI : animasi pembuka layar login.
+        // CARA KERJA : header muncul lebih dulu (indeks 0), kartu form menyusul (indeks 1) dengan fade-in + naik;
+        //              lalu semua tombol / segmen diberi animasi sentuhan (mengecil saat ditekan).
+        UiHelper.animateCardEntrance(findViewById(R.id.layoutLoginHeader), 0);
+        UiHelper.animateCardEntrance(findViewById(R.id.layoutLoginCard), 2);
+        UiHelper.attachTapToClickables(findViewById(android.R.id.content));
     }
 
     // ===============================================================
@@ -82,6 +95,7 @@ public class LoginActivity extends AppCompatActivity {
         isRegisterMode = view.getTag().toString().equals("Register");
         tvLoginMessage.setText("");
         updateMode();
+        UiHelper.animateCardEntrance(tvLoginSubtitle, 0);   // teks judul "berganti" dengan halus
     }
 
     // APA FUNGSI : menyesuaikan tampilan dengan mode yang dipilih.
@@ -93,13 +107,13 @@ public class LoginActivity extends AppCompatActivity {
 
         // === KONSTRUKSI: IF-ELSE ===
         if (isRegisterMode) {
-            tvLoginTitle.setText("Buat akun toko");
-            tvLoginSubtitle.setText("Daftarkan username dan password baru");
+            tvLoginTitle.setText("Daftarkan toko Anda");
+            tvLoginSubtitle.setText("Buat akun merchant untuk mulai mencatat penjualan dan stok");
             layoutConfirm.setVisibility(View.VISIBLE);
             btnLoginAction.setText("Buat Akun");
         } else {
-            tvLoginTitle.setText("Selamat datang");
-            tvLoginSubtitle.setText("Masuk untuk mulai berjualan");
+            tvLoginTitle.setText("Selamat datang kembali");
+            tvLoginSubtitle.setText("Masuk ke akun toko Anda untuk mulai berjualan");
             layoutConfirm.setVisibility(View.GONE);
             btnLoginAction.setText("Masuk");
         }
@@ -112,6 +126,13 @@ public class LoginActivity extends AppCompatActivity {
         } else {
             loginAccount();
         }
+    }
+
+    // APA FUNGSI : menampilkan pesan kesalahan merah dengan animasi muncul.
+    // CARA KERJA : isi teks, lalu animateCardEntrance membuatnya fade-in + naik sehingga pengguna sadar ada pesan baru.
+    private void showError(String message) {
+        tvLoginMessage.setText(message);
+        UiHelper.animateCardEntrance(tvLoginMessage, 0);
     }
 
     // ===============================================================
@@ -129,7 +150,7 @@ public class LoginActivity extends AppCompatActivity {
         // CARA KERJA : isEmpty() bernilai true untuk "" -> tampilkan pesan lalu keluar dengan return.
         // === KONSTRUKSI: IF-ELSE ===
         if (username.isEmpty() || password.isEmpty()) {
-            tvLoginMessage.setText("Username dan password harus diisi.");
+            showError("Username dan password harus diisi.");
             return;
         }
 
@@ -141,7 +162,7 @@ public class LoginActivity extends AppCompatActivity {
             openCashier();
         } else {
             failedAttempts++;
-            tvLoginMessage.setText("Username atau password salah. Percobaan ke-" + failedAttempts);
+            showError("Username atau password salah. Percobaan ke-" + failedAttempts);
             etPassword.setText("");
         }
     }
@@ -158,19 +179,19 @@ public class LoginActivity extends AppCompatActivity {
         // CARA KERJA : setiap if memeriksa satu syarat. Jika gagal, tampilkan pesan lalu return
         //              sehingga pemeriksaan berikutnya (dan penyimpanan) tidak dijalankan.
         if (username.isEmpty() || password.isEmpty() || confirm.isEmpty()) {
-            tvLoginMessage.setText("Semua kolom harus diisi.");
+            showError("Semua kolom harus diisi.");
             return;
         }
         if (!ProductHelper.isValidUsername(username)) {
-            tvLoginMessage.setText("Username 3-20 karakter: hanya huruf, angka, atau _");
+            showError("Username 3-20 karakter: hanya huruf, angka, atau _");
             return;
         }
         if (!ProductHelper.isValidPassword(password)) {
-            tvLoginMessage.setText("Password 4-30 karakter dan tanpa tanda | atau ;");
+            showError("Password 4-30 karakter dan tanpa tanda | atau ;");
             return;
         }
         if (!password.equals(confirm)) {
-            tvLoginMessage.setText("Password dan ulangi password tidak sama.");
+            showError("Password dan ulangi password tidak sama.");
             return;
         }
 
@@ -178,7 +199,7 @@ public class LoginActivity extends AppCompatActivity {
         // CARA KERJA : DataStore.usernameExists menelusuri SEMUA akun dengan perulangan dan
         //              membandingkan nama memakai trim().equalsIgnoreCase(...).
         if (DataStore.usernameExists(username)) {
-            tvLoginMessage.setText("Username sudah digunakan, pilih nama lain");
+            showError("Username sudah digunakan, pilih nama lain");
             return;
         }
 

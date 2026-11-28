@@ -14,7 +14,7 @@ import com.example.warungpintar.util.UiHelper;
 
 // === KONSTRUKSI: PACKAGE ===
 // APA FUNGSI : import dari package ".data" dan ".util" (lihat baris di atas).
-// CARA KERJA : DataStore = array transaksi, ProductHelper = format teks, UiHelper = popup struk.
+// CARA KERJA : DataStore = array transaksi, ProductHelper = format teks, UiHelper = popup struk + animasi.
 
 /**
  * TAB "RIWAYAT": daftar penjualan yang sudah selesai milik akun yang sedang masuk.
@@ -24,12 +24,19 @@ import com.example.warungpintar.util.UiHelper;
  */
 public class HistoryActivity extends AppCompatActivity implements View.OnClickListener {
 
+    // APA FUNGSI : jumlah kartu nota terbaru yang digambar sekaligus.
+    // CARA KERJA : ini BUKAN batas data (semua nota tetap tersimpan dan ikut dihitung di ringkasan). Menggambar
+    //              ribuan kartu sekaligus membuat layar berat, jadi yang digambar 100 nota terbaru; nota lama
+    //              bisa dicari lewat kolom "Cari nomor nota".
+    private static final int MAX_CARDS_SHOWN = 100;
+
     private String selectedMethod = "Semua";   // "Semua", "Cash", "QRIS" atau "Transfer"
 
     private EditText etSearch;
-    private TextView tvHistorySummary, tvHistoryEmpty;
+    private TextView tvHistorySummary, tvHistoryMore;
     private TextView chipMethodAll, chipMethodCash, chipMethodQris, chipMethodTransfer;
-    private LinearLayout layoutHistory;
+    private LinearLayout layoutContent, layoutHistory;
+    private View emptyHistory;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -42,15 +49,20 @@ public class HistoryActivity extends AppCompatActivity implements View.OnClickLi
 
         etSearch = findViewById(R.id.etSearch);
         tvHistorySummary = findViewById(R.id.tvHistorySummary);
-        tvHistoryEmpty = findViewById(R.id.tvHistoryEmpty);
+        tvHistoryMore = findViewById(R.id.tvHistoryMore);
+        emptyHistory = findViewById(R.id.emptyHistory);
         chipMethodAll = findViewById(R.id.chipMethodAll);
         chipMethodCash = findViewById(R.id.chipMethodCash);
         chipMethodQris = findViewById(R.id.chipMethodQris);
         chipMethodTransfer = findViewById(R.id.chipMethodTransfer);
+        layoutContent = findViewById(R.id.layoutContent);
         layoutHistory = findViewById(R.id.layoutHistory);
 
         updateMethodChips();
         showHistory();
+
+        // Judul, pencarian, chip, dan ringkasan (4 anak pertama) masuk satu per satu
+        UiHelper.animateChildrenEntrance(layoutContent, 4);
     }
 
     // Dipanggil tombol "Cari"
@@ -95,6 +107,7 @@ public class HistoryActivity extends AppCompatActivity implements View.OnClickLi
     // ===============================================================
     // Di dalam array, SATU transaksi bisa memakai BEBERAPA baris (satu per produk) yang punya nomor
     // transaksi sama. Karena itu kita menelusuri baris-barisnya lalu mengelompokkannya.
+    // Penelusuran dilakukan dari baris TERAKHIR ke pertama, sehingga nota terbaru langsung berada di atas.
     private void showHistory() {
         layoutHistory.removeAllViews();
 
@@ -102,27 +115,28 @@ public class HistoryActivity extends AppCompatActivity implements View.OnClickLi
         // CARA KERJA : teks pencarian diubah ke huruf kecil supaya besar/kecil huruf tidak berpengaruh.
         String keyword = etSearch.getText().toString().trim().toLowerCase();   // METHOD STRING
 
-        int line = 0;               // posisi di array transaksi
-        int shownCount = 0;         // berapa transaksi yang lolos filter
-        int shownTotal = 0;         // jumlah total mereka
+        int line = DataStore.transactionCount - 1;   // mulai dari baris paling baru
+        int matchedCount = 0;       // berapa transaksi yang lolos filter (semua, bukan hanya yang digambar)
+        long matchedTotal = 0;      // jumlah total mereka (long)
+        int cardsBuilt = 0;         // berapa kartu yang sudah digambar
 
         // === KONSTRUKSI: PERULANGAN WHILE (luar) ===
         // APA FUNGSI : satu putaran = satu transaksi utuh.
         // CARA KERJA : kita tidak tahu berapa baris yang dimiliki sebuah transaksi, jadi "for" dengan
-        //              langkah tetap tidak cocok. Perulangan dalam menggeser "line" melewati semua baris
+        //              langkah tetap tidak cocok. Perulangan dalam menggeser "line" mundur melewati semua baris
         //              transaksi ini.
-        while (line < DataStore.transactionCount) {
+        while (line >= 0) {
             int trxNo = DataStore.trxNumbers[line];
             String notaId = DataStore.trxNotaIds[line];
             String method = DataStore.trxMethods[line];
             String dateTime = DataStore.trxDateTimes[line];
-            int trxTotal = 0;
+            long trxTotal = 0;
 
             // === KONSTRUKSI: PERULANGAN WHILE (dalam) ===
             // Kumpulkan setiap baris yang punya nomor transaksi SAMA.
-            while (line < DataStore.transactionCount && DataStore.trxNumbers[line] == trxNo) {
+            while (line >= 0 && DataStore.trxNumbers[line] == trxNo) {
                 trxTotal = trxTotal + DataStore.trxRevenues[line];
-                line++;   // lanjut ke baris berikutnya (penting, kalau tidak perulangan tidak pernah berhenti!)
+                line--;   // lanjut ke baris sebelumnya (penting, kalau tidak perulangan tidak pernah berhenti!)
             }
 
             // APA FUNGSI : lewati transaksi yang tidak lolos filter.
@@ -134,12 +148,18 @@ public class HistoryActivity extends AppCompatActivity implements View.OnClickLi
                 continue;
             }
 
-            shownCount++;
-            shownTotal = shownTotal + trxTotal;
+            matchedCount++;
+            matchedTotal = matchedTotal + trxTotal;
+
+            // Kartu hanya digambar untuk MAX_CARDS_SHOWN nota terbaru
+            if (cardsBuilt >= MAX_CARDS_SHOWN) {
+                continue;
+            }
 
             // APA FUNGSI : membuat kartu nota untuk transaksi ini.
             // CARA KERJA : inflate item_receipt.xml, isi view-nya, beri tombol Struk tag berisi nomor
-            //              transaksi, lalu tambahkan kartu di posisi 0 (PALING ATAS) supaya yang terbaru di atas.
+            //              transaksi, tambahkan kartu di BAWAH kartu sebelumnya (karena kita menelusuri dari yang
+            //              terbaru), lalu beri animasi masuk bertahap dan animasi sentuhan.
             View card = getLayoutInflater().inflate(R.layout.item_receipt, layoutHistory, false);
             TextView tvNota = card.findViewById(R.id.tvItemNota);
             TextView tvTime = card.findViewById(R.id.tvItemTime);
@@ -154,23 +174,37 @@ public class HistoryActivity extends AppCompatActivity implements View.OnClickLi
 
             btnStruk.setTag(String.valueOf(trxNo));
             btnStruk.setOnClickListener(this);
+            UiHelper.attachTapAnimation(btnStruk);
 
-            layoutHistory.addView(card, 0);
+            layoutHistory.addView(card);
+            UiHelper.animateCardEntrance(card, cardsBuilt);
+            cardsBuilt++;
         }
 
-        // APA FUNGSI : baris ringkasan "X transaksi · RpTotal" dan pesan kosong.
+        // APA FUNGSI : baris ringkasan "X transaksi · RpTotal", catatan "menampilkan N terbaru", dan tampilan kosong.
         // CARA KERJA : String.format mengisi %d dengan bilangan bulat dan %s dengan teks.
-        tvHistorySummary.setText(String.format("%d transaksi \u00B7 %s", shownCount, ProductHelper.formatRupiah(shownTotal)));
+        tvHistorySummary.setText(String.format("%d transaksi \u00B7 %s", matchedCount, ProductHelper.formatRupiah(matchedTotal)));
 
-        if (shownCount == 0) {
-            if (DataStore.transactionCount == 0) {
-                tvHistoryEmpty.setText("Belum ada transaksi. Selesaikan pembayaran di tab Kasir.");
-            } else {
-                tvHistoryEmpty.setText("Tidak ada nota yang cocok dengan filter.");
-            }
-            tvHistoryEmpty.setVisibility(View.VISIBLE);
+        if (matchedCount > cardsBuilt) {
+            tvHistoryMore.setText("Menampilkan " + cardsBuilt + " nota terbaru dari " + matchedCount
+                    + ". Cari nomor nota untuk menemukan nota yang lebih lama.");
+            tvHistoryMore.setVisibility(View.VISIBLE);
         } else {
-            tvHistoryEmpty.setVisibility(View.GONE);
+            tvHistoryMore.setVisibility(View.GONE);
+        }
+
+        if (matchedCount == 0) {
+            if (DataStore.transactionCount == 0) {
+                UiHelper.showEmptyState(emptyHistory, R.drawable.ic_empty_receipt,
+                        "Belum ada transaksi",
+                        "Selesaikan pembayaran di tab Kasir dan notanya akan muncul di sini.");
+            } else {
+                UiHelper.showEmptyState(emptyHistory, R.drawable.ic_empty_search,
+                        "Nota tidak ditemukan",
+                        "Tidak ada nota yang cocok dengan pencarian atau filter pembayaran ini.");
+            }
+        } else {
+            UiHelper.hideEmptyState(emptyHistory);
         }
     }
 
@@ -179,9 +213,9 @@ public class HistoryActivity extends AppCompatActivity implements View.OnClickLi
     //              parseNumber lalu membuka popup struk untuknya (judul "Struk Pembelian", tombol "Tutup").
     @Override
     public void onClick(View v) {
-        int trxNo = ProductHelper.parseNumber(v.getTag().toString());
+        long trxNo = ProductHelper.parseNumber(v.getTag().toString());
         if (trxNo > 0) {
-            UiHelper.showReceiptDialog(this, trxNo, false);
+            UiHelper.showReceiptDialog(this, (int) trxNo, false);
         }
     }
 

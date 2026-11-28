@@ -239,7 +239,8 @@
             style="@style/FieldInput"
             android:hint="Contoh: Teh Botol"
             android:inputType="textCapWords"
-            android:layout_width="wrap_content"
+            android:maxLength="30"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content" />
         <TextView
             style="@style/FieldLabel"
@@ -330,7 +331,8 @@
                     style="@style/FieldInput"
                     android:hint="Rp"
                     android:inputType="number"
-                    android:layout_width="wrap_content"
+                    android:maxLength="15"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content" />
             </LinearLayout>
             <LinearLayout
@@ -349,7 +351,8 @@
                     style="@style/FieldInput"
                     android:hint="Rp"
                     android:inputType="number"
-                    android:layout_width="wrap_content"
+                    android:maxLength="15"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content" />
             </LinearLayout>
         </LinearLayout>
@@ -363,7 +366,8 @@
             style="@style/FieldInput"
             android:hint="Jumlah barang"
             android:inputType="number"
-            android:layout_width="wrap_content"
+                    android:maxLength="15"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content" />
         <LinearLayout
             android:orientation="horizontal"

@@ -5,7 +5,7 @@
                         pertama; ia langsung meneruskan ke Kasir bila sudah ada sesi login tersimpan.
  -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:allowBackup="true" android:icon="@mipmap/ic_launcher" android:label="WarungPintar" android:roundIcon="@mipmap/ic_launcher_round" android:supportsRtl="true" android:theme="@style/Theme.WarungPintar">
+    <application android:allowBackup="true" android:icon="@mipmap/ic_launcher" android:label="@string/app_name" android:roundIcon="@mipmap/ic_launcher_round" android:supportsRtl="true" android:theme="@style/Theme.WarungPintar">
         <!--  Apa fungsi: layar login / buat akun | Cara kerja: tema khusus Login membuat ikon status bar
                      berwarna putih (bagian atasnya hijau tua). adjustResize = isi layar menyesuaikan saat keyboard muncul.  -->
         <activity android:name=".LoginActivity" android:exported="true" android:screenOrientation="portrait" android:theme="@style/Theme.WarungPintar.Login" android:windowSoftInputMode="adjustResize">

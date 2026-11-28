@@ -15,15 +15,26 @@ import java.util.TimeZone;
 
 /**
  * ProductHelper = alat bantu kecil dengan satu tugas masing-masing:
- * mencari, mengurutkan, menghitung, filter periode, memeriksa input, dan memformat teks.
+ * mencari, mengurutkan, menghitung, filter periode, data grafik, memeriksa input, dan memformat teks.
  * Semua method bersifat "static", jadi bisa dipanggil tanpa membuat objek:
  *     ProductHelper.formatRupiah(5000)
+ *
+ * Semua uang dan jumlah memakai tipe "long" (64-bit, sampai +/- 9 triliun-triliun) sehingga tidak ada "int overflow".
  */
 public class ProductHelper {
 
     // Aturan stok (dipakai pil "Aman / Menipis / Habis" dan kartu KPI)
     public static final int LOW_STOCK_LIMIT = 5;        // 1..5 buah = "Menipis"
     public static final int CRITICAL_STOCK_LIMIT = 2;   // 0..2 buah = "Kritis / habis"
+
+    // APA FUNGSI : pengaman teknis agar hasil perkalian (harga x jumlah) tidak melewati batas long.
+    // CARA KERJA : bukan batas harga/stok bagi pedagang. Nilainya 100 kuadriliun Rupiah (10^17); jauh di atas
+    //              kebutuhan nyata, tetapi cukup kecil sehingga menjumlahkan ratusan baris pun tidak meluap.
+    public static final long MAX_TOTAL_VALUE = 100000000000000000L;
+
+    // APA FUNGSI : jumlah digit maksimum yang diterima parseNumber (15 digit = sampai 999 triliun).
+    // CARA KERJA : kolom isian di XML juga diberi android:maxLength="15" supaya cocok dengan angka ini.
+    public static final int MAX_DIGITS = 15;
 
     // ===============================================================
     // BAGIAN 1: PENCARIAN
@@ -54,6 +65,7 @@ public class ProductHelper {
     // APA FUNGSI : mencari SEMUA produk yang cocok dengan kotak pencarian DAN kategori terpilih.
     // CARA KERJA : 1) kata kunci diubah ke huruf kecil, 2) periksa SETIAP produk dengan "for",
     //              3) tulis nomor produk yang cocok ke array "foundIndexes", 4) kembalikan jumlahnya.
+    //              Array foundIndexes harus minimal sepanjang DataStore.productCount.
     //   keyword  = isi kotak pencarian (kosong = semua nama cocok)
     //   category = "Semua" atau "Makanan", "Minuman", "Dapur", "Lainnya"
     public static int searchProducts(String keyword, String category, int[] foundIndexes) {
@@ -126,7 +138,8 @@ public class ProductHelper {
     // APA FUNGSI : dipakai diagram laporan untuk meranking produk (terlaris dulu, dsb.).
     // CARA KERJA : kita mengisi "order" dengan nomor produk dalam urutan yang benar tanpa
     //              menggeser nilainya. Contoh: values = {5, 40, 12}, menurun -> order = {1, 2, 0}.
-    public static void sortIndexesByValue(int[] values, int[] order, int count, boolean descending) {
+    //              Nilai bertipe long supaya omzet besar tetap benar.
+    public static void sortIndexesByValue(long[] values, int[] order, int count, boolean descending) {
         for (int i = 0; i < count; i++) {
             order[i] = i;                                   // mulai dari 0, 1, 2, 3 ...
         }
@@ -160,7 +173,7 @@ public class ProductHelper {
 
     // APA FUNGSI : mengubah angka stok menjadi teks status pada pil.
     // CARA KERJA : 0 -> "Habis", 1 sampai 5 -> "Menipis", lebih dari itu -> "Aman".
-    public static String getStockStatus(int stock) {
+    public static String getStockStatus(long stock) {
         // === KONSTRUKSI: IF-ELSE ===
         if (stock <= 0) {
             return "Habis";
@@ -193,12 +206,11 @@ public class ProductHelper {
         return count;
     }
 
-    // Nilai seluruh stok pada harga MODAL = jumlah dari (harga modal x stok).
-    // Memakai "long" (bilangan bulat lebih besar) karena hasil penjumlahan bisa melebihi batas int.
+    // Nilai seluruh stok pada harga MODAL = jumlah dari (harga modal x stok). Semua long, jadi aman untuk angka besar.
     public static long calculateStockValue() {
         long total = 0;
         for (int i = 0; i < DataStore.productCount; i++) {
-            total = total + (long) DataStore.costPrices[i] * DataStore.stocks[i];
+            total = total + DataStore.costPrices[i] * DataStore.stocks[i];
         }
         return total;
     }
@@ -207,34 +219,48 @@ public class ProductHelper {
     // BAGIAN 4: PERHITUNGAN
     // ===============================================================
 
+    // APA FUNGSI : memeriksa apakah (harga x jumlah) masih aman dihitung (tidak melewati MAX_TOTAL_VALUE).
+    // CARA KERJA : daripada mengalikan lalu berharap tidak meluap, kita membagi batas dengan harga:
+    //              jumlah <= MAX_TOTAL_VALUE / harga  berarti  harga x jumlah <= MAX_TOTAL_VALUE.
+    public static boolean fitsTotal(long price, long quantity) {
+        if (price <= 0 || quantity <= 0) {
+            return true;                       // perkalian dengan 0 selalu aman
+        }
+        return quantity <= MAX_TOTAL_VALUE / price;
+    }
+
     // Laba satu baris terjual = (harga jual - harga modal) x jumlah
-    public static int calculateProfit(int costPrice, int sellPrice, int quantity) {
-        int profitPerItem = sellPrice - costPrice;   // laba toko dari SATU barang
+    public static long calculateProfit(long costPrice, long sellPrice, long quantity) {
+        long profitPerItem = sellPrice - costPrice;   // laba toko dari SATU barang
         return profitPerItem * quantity;
     }
 
     // Kembalian = uang diterima - total yang harus dibayar
-    public static int calculateChange(int paidAmount, int totalAmount) {
+    public static long calculateChange(long paidAmount, long totalAmount) {
         return paidAmount - totalAmount;
     }
 
     // APA FUNGSI : membantu diagram batang = seberapa panjang sebuah batang?
     // CARA KERJA : panjang = nilai / nilaiTerbesar x panjangMaksimum.
     //              Contoh: nilai 30, terbesar 60, maksimum 100 -> 50. Nilai terbesar selalu penuh.
-    public static int calculateBarWidth(int value, int maxValue, int maxWidth) {
+    //              Dihitung dengan double (bilangan pecahan) supaya perkalian tidak pernah meluap walau nilainya triliunan.
+    public static int calculateBarWidth(long value, long maxValue, int maxWidth) {
         if (maxValue <= 0) {
             return 0;                                // tidak ada pembanding -> tanpa batang
         }
-        int width = (int) ((long) value * maxWidth / maxValue);
+        int width = (int) ((double) value * maxWidth / maxValue);
         if (value > 0 && width < 1) {
             width = 1;                               // nilai kecil tetap diberi batang tipis yang terlihat
+        }
+        if (width > maxWidth) {
+            width = maxWidth;                        // jaga-jaga pembulatan
         }
         return width;
     }
 
-    // Mencari angka terbesar pada "count" isi pertama sebuah array
-    public static int findMaxValue(int[] values, int count) {
-        int max = 0;
+    // Mencari angka terbesar pada "count" isi pertama sebuah array long
+    public static long findMaxValue(long[] values, int count) {
+        long max = 0;
         for (int i = 0; i < count; i++) {
             if (values[i] > max) {
                 max = values[i];
@@ -243,19 +269,21 @@ public class ProductHelper {
         return max;
     }
 
-    // Subtotal seluruh keranjang = harga x jumlah setiap baris, dijumlahkan
-    public static int calculateCartTotal() {
-        int total = 0;
+    // Subtotal seluruh keranjang = harga x jumlah setiap baris, dijumlahkan. Hasil long.
+    public static long calculateCartTotal() {
+        long total = 0;
         for (int i = 0; i < DataStore.cartCount; i++) {
             int p = findProductIndex(DataStore.cartNames[i]);   // di mana produk ini?
-            total = total + DataStore.sellPrices[p] * DataStore.cartQuantities[i];
+            if (p >= 0) {                                       // jaga-jaga produk sudah tidak ada
+                total = total + DataStore.sellPrices[p] * DataStore.cartQuantities[i];
+            }
         }
         return total;
     }
 
     // Berapa buah barang di keranjang seluruhnya?
-    public static int countCartItems() {
-        int total = 0;
+    public static long countCartItems() {
+        long total = 0;
         for (int i = 0; i < DataStore.cartCount; i++) {
             total = total + DataStore.cartQuantities[i];
         }
@@ -306,8 +334,8 @@ public class ProductHelper {
     }
 
     // Total omzet pada baris-baris dalam satu periode
-    public static int sumRevenueInPeriod(String period) {
-        int total = 0;
+    public static long sumRevenueInPeriod(String period) {
+        long total = 0;
         for (int i = 0; i < DataStore.transactionCount; i++) {
             if (isLineInPeriod(i, period)) {
                 total = total + DataStore.trxRevenues[i];
@@ -317,8 +345,8 @@ public class ProductHelper {
     }
 
     // Total laba kotor pada baris-baris dalam satu periode
-    public static int sumProfitInPeriod(String period) {
-        int total = 0;
+    public static long sumProfitInPeriod(String period) {
+        long total = 0;
         for (int i = 0; i < DataStore.transactionCount; i++) {
             if (isLineInPeriod(i, period)) {
                 total = total + DataStore.trxProfits[i];
@@ -343,8 +371,8 @@ public class ProductHelper {
     }
 
     // Omzet SATU metode pembayaran ("Cash", "QRIS" atau "Transfer") dalam satu periode
-    public static int sumRevenueByMethodInPeriod(String method, String period) {
-        int total = 0;
+    public static long sumRevenueByMethodInPeriod(String method, String period) {
+        long total = 0;
         for (int i = 0; i < DataStore.transactionCount; i++) {
             if (isLineInPeriod(i, period) && DataStore.trxMethods[i].equals(method)) {
                 total = total + DataStore.trxRevenues[i];
@@ -354,8 +382,8 @@ public class ProductHelper {
     }
 
     // Omzet SATU produk dalam satu periode
-    public static int sumRevenueForProductInPeriod(String productName, String period) {
-        int total = 0;
+    public static long sumRevenueForProductInPeriod(String productName, String period) {
+        long total = 0;
         for (int i = 0; i < DataStore.transactionCount; i++) {
             if (isLineInPeriod(i, period) && DataStore.trxProductNames[i].equalsIgnoreCase(productName)) {
                 total = total + DataStore.trxRevenues[i];
@@ -365,14 +393,169 @@ public class ProductHelper {
     }
 
     // Laba SATU produk dalam satu periode
-    public static int sumProfitForProductInPeriod(String productName, String period) {
-        int total = 0;
+    public static long sumProfitForProductInPeriod(String productName, String period) {
+        long total = 0;
         for (int i = 0; i < DataStore.transactionCount; i++) {
             if (isLineInPeriod(i, period) && DataStore.trxProductNames[i].equalsIgnoreCase(productName)) {
                 total = total + DataStore.trxProfits[i];
             }
         }
         return total;
+    }
+
+    // ===============================================================
+    // BAGIAN 5B: DATA UNTUK GRAFIK TREN (omzet & laba PER HARI)
+    // ===============================================================
+
+    // === KONSTRUKSI: SWITCH-CASE ===
+    // APA FUNGSI : nomor hari PERTAMA pada sebuah periode (sumbu X grafik dimulai dari sini).
+    // CARA KERJA : Hari ini = hari ini; Kemarin = hari ini - 1; Minggu ini = hari Senin pekan ini
+    //              (rumus yang sama dengan isLineInPeriod); Bulan ini = tanggal 1 bulan ini, yaitu
+    //              hari ini dikurangi (tanggal hari ini - 1).
+    public static int getPeriodStartDay(String period) {
+        int today = getTodayNumber();
+        switch (period) {
+            case "Kemarin":
+                return today - 1;
+            case "Minggu ini":
+                return today - ((today + 3) % 7);
+            case "Bulan ini":
+                int dayOfMonth = Calendar.getInstance().get(Calendar.DAY_OF_MONTH);
+                return today - (dayOfMonth - 1);
+            default:
+                return today;     // "Hari ini" dan periode tidak dikenal
+        }
+    }
+
+    // APA FUNGSI : nomor hari TERAKHIR pada sebuah periode. "Kemarin" berakhir kemarin; yang lain berakhir hari ini.
+    public static int getPeriodEndDay(String period) {
+        int today = getTodayNumber();
+        if (period.equals("Kemarin")) {
+            return today - 1;
+        }
+        return today;
+    }
+
+    // === KONSTRUKSI: PERULANGAN FOR (dua kali) ===
+    // APA FUNGSI : menjumlahkan omzet dan laba PER HARI untuk periode terpilih. Hasilnya: jumlah hari (titik grafik).
+    // CARA KERJA : 1) jumlah titik = hari terakhir - hari pertama + 1 (hari tanpa penjualan tetap menjadi titik bernilai 0
+    //                 supaya garis tren jujur), 2) kosongkan array hasil, 3) telusuri semua baris transaksi; baris yang
+    //                 termasuk periode dimasukkan ke "kotak" harinya: nomor kotak = nomor hari baris - hari pertama,
+    //                 4) isi nomor hari tiap kotak. Array hasil harus minimal 31 isi (bulan terpanjang).
+    public static int aggregateDaily(String period, long[] omzet, long[] laba, int[] dayNumbers) {
+        int startDay = getPeriodStartDay(period);
+        int endDay = getPeriodEndDay(period);
+
+        int count = endDay - startDay + 1;
+        if (count < 0) {
+            count = 0;
+        }
+        if (count > omzet.length) {
+            count = omzet.length;       // pengaman: tidak pernah menulis di luar array
+        }
+
+        for (int i = 0; i < count; i++) {
+            omzet[i] = 0;
+            laba[i] = 0;
+            dayNumbers[i] = startDay + i;
+        }
+
+        for (int line = 0; line < DataStore.transactionCount; line++) {
+            if (isLineInPeriod(line, period)) {
+                int slot = DataStore.trxDayNumbers[line] - startDay;
+                if (slot >= 0 && slot < count) {
+                    omzet[slot] = omzet[slot] + DataStore.trxRevenues[line];
+                    laba[slot] = laba[slot] + DataStore.trxProfits[line];
+                }
+            }
+        }
+        return count;
+    }
+
+    // === KONSTRUKSI: PERULANGAN WHILE ===
+    // APA FUNGSI : menentukan jarak antar garis horizontal sumbu Y yang "bulat", mis. 50.000, 100.000, 250.000, 1.000.000.
+    // CARA KERJA : coba kelipatan 1, 2, 5, 10, 20, 50, 100 ... (pola 1-2-5) mulai dari yang terkecil sampai
+    //              4 garis cukup untuk menampung nilai terbesar. Nilai 0 (belum ada data) memakai langkah 50.000.
+    public static long niceAxisStep(long maxValue) {
+        if (maxValue <= 0) {
+            return 50000;
+        }
+        long step = 1;
+        boolean found = false;
+        while (!found) {
+            if (step * 4 >= maxValue) {
+                found = true;
+            } else if (step * 8 >= maxValue) {
+                step = step * 2;
+                found = true;
+            } else if (step * 20 >= maxValue) {
+                step = step * 5;
+                found = true;
+            } else {
+                step = step * 10;
+            }
+            if (step > 100000000000000000L) {
+                found = true;           // pengaman agar tidak pernah meluap
+            }
+        }
+        return step;
+    }
+
+    // APA FUNGSI : label singkat untuk sumbu Y: 0 -> "Rp0", 50000 -> "Rp50rb", 1000000 -> "Rp1jt", 1500000 -> "Rp1,5jt".
+    // CARA KERJA : pilih satuan (rb = ribu, jt = juta, M = miliar, T = triliun) sesuai besar angka, lalu
+    //              bagian bulat = angka / satuan, dan satu angka desimal = (sisa x 10) / satuan.
+    //              Hanya bilangan bulat yang dipakai, jadi tidak ada pembulatan aneh.
+    public static String formatRupiahShort(long amount) {
+        long value = Math.abs(amount);
+        long unit;
+        String suffix;
+
+        // === KONSTRUKSI: IF-ELSE ===
+        if (value >= 1000000000000L) {
+            unit = 1000000000000L;
+            suffix = "T";
+        } else if (value >= 1000000000L) {
+            unit = 1000000000L;
+            suffix = "M";
+        } else if (value >= 1000000L) {
+            unit = 1000000L;
+            suffix = "jt";
+        } else if (value >= 1000L) {
+            unit = 1000L;
+            suffix = "rb";
+        } else {
+            return (amount < 0 ? "-Rp" : "Rp") + value;
+        }
+
+        long whole = value / unit;
+        long tenth = (value % unit) * 10 / unit;
+        String sign = "";
+        if (amount < 0) {
+            sign = "-";
+        }
+        if (tenth == 0) {
+            return sign + "Rp" + whole + suffix;
+        }
+        return sign + "Rp" + whole + "," + tenth + suffix;
+    }
+
+    // APA FUNGSI : nomor hari -> tanggal singkat untuk sumbu X, mis. "25/11".
+    // CARA KERJA : selisih hari dari hari ini diubah menjadi milidetik lalu dikurangkan dari waktu sekarang.
+    public static String formatDayLabel(int dayNumber) {
+        SimpleDateFormat format = new SimpleDateFormat("d/M", Locale.forLanguageTag("id-ID"));
+        return format.format(new Date(millisOfDay(dayNumber)));
+    }
+
+    // APA FUNGSI : nomor hari -> tanggal lengkap untuk bilah detail, mis. "Rabu, 25 Nov 2026".
+    public static String formatDayLong(int dayNumber) {
+        SimpleDateFormat format = new SimpleDateFormat("EEEE, d MMM yyyy", Locale.forLanguageTag("id-ID"));
+        return format.format(new Date(millisOfDay(dayNumber)));
+    }
+
+    // Milidetik untuk "hari ke-dayNumber" = sekarang dikurangi (berapa hari yang lalu x 24 jam)
+    private static long millisOfDay(int dayNumber) {
+        long daysAgo = getTodayNumber() - dayNumber;
+        return System.currentTimeMillis() - daysAgo * 86400000L;
     }
 
     // ===============================================================
@@ -398,11 +581,12 @@ public class ProductHelper {
     //              [nomor urut hari ini][HH][mm][ss][dd][MM][yyyy]
     //              Contoh: transaksi ke-1 pukul 17:33:05 tanggal 22/11/2026 -> "117330522112026".
     // CARA KERJA : 1) nomor urut = jumlah transaksi HARI INI + 1 (otomatis kembali ke 1 di hari baru),
-    //              2) SimpleDateFormat("HHmmssddMMyyyy") mengubah waktu sekarang menjadi teks jam + tanggal,
+    //              2) SimpleDateFormat("HHmmssddMMyyyy") mengubah waktu sekarang menjadi teks jam + tanggal
+    //                 (Locale.US menjamin angka 0-9 biasa di semua bahasa HP),
     //              3) kedua bagian digabung dengan tanda +.
     public static String createNotaId() {
         int sequence = countTransactionsInDay(getTodayNumber()) + 1;
-        SimpleDateFormat format = new SimpleDateFormat("HHmmssddMMyyyy", Locale.getDefault());
+        SimpleDateFormat format = new SimpleDateFormat("HHmmssddMMyyyy", Locale.US);
         return sequence + format.format(new Date());
     }
 
@@ -482,17 +666,17 @@ public class ProductHelper {
     // BAGIAN 8: FORMAT TEKS
     // ===============================================================
 
-    // APA FUNGSI : mengubah teks ketikan pengguna menjadi angka. Hasil -1 bila bukan angka yang valid.
-    // CARA KERJA : 1) trim, 2) tolak kosong atau lebih dari 9 digit, 3) pastikan setiap karakter digit,
-    //              4) bentuk angkanya digit demi digit ("123" -> 1, 12, 123).
+    // APA FUNGSI : mengubah teks ketikan pengguna menjadi angka long. Hasil -1 bila bukan angka yang valid.
+    // CARA KERJA : 1) trim, 2) tolak kosong atau lebih dari 15 digit (pengaman agar tidak meluap),
+    //              3) pastikan setiap karakter digit, 4) bentuk angkanya digit demi digit ("123" -> 1, 12, 123).
     //              (Kita memeriksa manual, bukan try-catch, supaya mudah dijelaskan.)
-    public static int parseNumber(String text) {
-        String clean = text.trim();                       // METHOD STRING: trim
-        if (clean.isEmpty() || clean.length() > 9) {      // METHOD STRING: isEmpty, length
+    public static long parseNumber(String text) {
+        String clean = text.trim();                              // METHOD STRING: trim
+        if (clean.isEmpty() || clean.length() > MAX_DIGITS) {    // METHOD STRING: isEmpty, length
             return -1;
         }
 
-        int result = 0;
+        long result = 0;
         for (int i = 0; i < clean.length(); i++) {
             char c = clean.charAt(i);                     // lihat SATU karakter
             if (c < '0' || c > '9') {
@@ -519,11 +703,11 @@ public class ProductHelper {
     }
 
     // === KONSTRUKSI: PERULANGAN DO-WHILE ===
-    // APA FUNGSI : 3500 -> "Rp3.500" dan 1500000 -> "Rp1.500.000".
+    // APA FUNGSI : 3500 -> "Rp3.500" dan 1500000 -> "Rp1.500.000" (juga untuk miliaran dan triliunan).
     // CARA KERJA : ambil digit dari KANAN ke KIRI dan beri titik setelah setiap 3 digit.
     //              Mengapa do-while? Isinya harus berjalan MINIMAL SEKALI, bahkan untuk angka 0,
     //              kalau tidak 0 akan menjadi teks kosong, bukan "Rp0". do-while memeriksa
-    //              syaratnya SESUDAH isi perulangan dijalankan.
+    //              syaratnya SESUDAH isi perulangan dijalankan. Parameter bertipe long, sehingga angka besar aman.
     public static String formatRupiah(long amount) {
         long rest = Math.abs(amount);   // bekerja dengan angka positif
         String digits = "";

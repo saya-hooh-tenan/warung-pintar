@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   APA FUNGSI : kartu merah muda yang bisa diketuk (Keluar Akun).
-  CARA KERJA : shape merah muda dibungkus ripple.
+  CARA KERJA : shape merah muda bersudut 16dp dibungkus ripple.
 -->
 <ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#1A000000">
     <item>

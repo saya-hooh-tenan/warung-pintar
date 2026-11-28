@@ -21,7 +21,7 @@ import com.example.warungpintar.util.UiHelper;
 // === KONSTRUKSI: PACKAGE ===
 // APA FUNGSI : import di atas membawa class dari package LAIN.
 // CARA KERJA : DataStore = array + penyimpanan permanen, ProductHelper = alat cari/urut/format,
-//              UiHelper = tab, popup, pemuat foto, dan gaya tampilan.
+//              UiHelper = tab, popup, pemuat foto, animasi, dan gaya tampilan.
 
 /**
  * TAB "KASIR": layar kasir utama.
@@ -34,6 +34,8 @@ import com.example.warungpintar.util.UiHelper;
  * "+" / "-" keranjang diketuk (view-view itu dibuat oleh kode, bukan oleh XML).
  * "implements TextWatcher" = layar ini ikut mendengar perubahan teks pada kotak "Uang diterima"
  * supaya Kembalian dihitung langsung saat mengetik.
+ *
+ * Jumlah barang di keranjang HANYA dibatasi oleh stok barang itu; tidak ada batas harga, jumlah, atau jenis barang lain.
  */
 public class CashierActivity extends AppCompatActivity implements View.OnClickListener, TextWatcher {
 
@@ -44,19 +46,21 @@ public class CashierActivity extends AppCompatActivity implements View.OnClickLi
     private String selectedCategory = "Semua";   // Semua, Makanan, Minuman, Dapur, Lainnya
     private String selectedMethod = "Cash";      // "Cash", "QRIS" atau "Transfer"
     private String cashInputText = "";           // mengingat uang yang diketik saat popup berganti
-    private int pendingPaid = 0;                 // uang diterima, menunggu popup konfirmasi
+    private long pendingPaid = 0;                // uang diterima (long), menunggu popup konfirmasi
 
     // ---- View milik layar ----
     private EditText etSearch;
-    private TextView tvKasirDate, segGrid, segList, tvEmptyProducts, tvCartBarItems, tvCartBarTotal;
+    private TextView tvKasirDate, segGrid, segList, tvCartBarItems, tvCartBarTotal;
     private TextView chipSemua, chipMakanan, chipMinuman, chipDapur, chipLainnya;
-    private LinearLayout layoutProductGrid, layoutProductList;
+    private LinearLayout layoutContent, layoutProductGrid, layoutProductList;
+    private View emptyProducts, layoutCartBar;
 
     // ---- View milik popup KERANJANG (hanya ada selama popup itu terbuka) ----
     private Dialog cartDialog = null;
     private EditText etCashPaid;
-    private TextView chipCash, chipQris, chipTransfer, tvCartDialogEmpty, tvCartDialogTotal, tvCartChange;
-    private LinearLayout layoutCartItems, layoutCashSection;
+    private TextView chipCash, chipQris, chipTransfer, tvCartDialogTotal, tvCartChange;
+    private LinearLayout layoutCartItems, layoutCashSection, layoutCartPayment;
+    private View emptyCart;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -72,7 +76,8 @@ public class CashierActivity extends AppCompatActivity implements View.OnClickLi
         tvKasirDate = findViewById(R.id.tvKasirDate);
         segGrid = findViewById(R.id.segGrid);
         segList = findViewById(R.id.segList);
-        tvEmptyProducts = findViewById(R.id.tvEmptyProducts);
+        emptyProducts = findViewById(R.id.emptyProducts);
+        layoutCartBar = findViewById(R.id.layoutCartBar);
         tvCartBarItems = findViewById(R.id.tvCartBarItems);
         tvCartBarTotal = findViewById(R.id.tvCartBarTotal);
         chipSemua = findViewById(R.id.chipSemua);
@@ -80,6 +85,7 @@ public class CashierActivity extends AppCompatActivity implements View.OnClickLi
         chipMinuman = findViewById(R.id.chipMinuman);
         chipDapur = findViewById(R.id.chipDapur);
         chipLainnya = findViewById(R.id.chipLainnya);
+        layoutContent = findViewById(R.id.layoutContent);
         layoutProductGrid = findViewById(R.id.layoutProductGrid);
         layoutProductList = findViewById(R.id.layoutProductList);
 
@@ -90,6 +96,9 @@ public class CashierActivity extends AppCompatActivity implements View.OnClickLi
         updateCategoryChips();
         showProducts();
         refreshCartBar();
+
+        // Judul, kolom pencarian, dan chip (3 anak pertama) masuk satu per satu
+        UiHelper.animateChildrenEntrance(layoutContent, 3);
     }
 
     // ===============================================================
@@ -148,25 +157,28 @@ public class CashierActivity extends AppCompatActivity implements View.OnClickLi
             layoutProductList.setVisibility(View.VISIBLE);
         }
 
-        // APA FUNGSI : pesan ramah saat toko belum punya produk.
-        // CARA KERJA : productCount = 0 pada akun baru -> tampilkan pesan lalu berhenti.
+        // APA FUNGSI : tampilan kosong yang ramah saat toko belum punya produk.
+        // CARA KERJA : productCount = 0 pada akun baru -> tampilkan ikon + judul + petunjuk lalu berhenti.
         if (DataStore.productCount == 0) {
-            tvEmptyProducts.setText("Belum ada barang. Tambahkan barang di tab Stok.");
-            tvEmptyProducts.setVisibility(View.VISIBLE);
+            UiHelper.showEmptyState(emptyProducts, R.drawable.ic_empty_box,
+                    "Belum ada barang",
+                    "Tambahkan produk pertama Anda di tab Stok, lalu kembali ke sini untuk berjualan.");
             return;
         }
 
         // APA FUNGSI : mencari produk yang cocok dengan teks pencarian dan kategori.
         // CARA KERJA : helper melakukan linear search dan mengisi foundIndexes dengan nomor produk.
-        int[] foundIndexes = new int[DataStore.MAX_PRODUCTS];
+        //              Ukuran array = jumlah produk saat ini (tidak ada batas tetap).
+        int[] foundIndexes = new int[DataStore.productCount];
         int foundCount = ProductHelper.searchProducts(etSearch.getText().toString(), selectedCategory, foundIndexes);
 
         if (foundCount == 0) {
-            tvEmptyProducts.setText("Barang tidak ditemukan.");
-            tvEmptyProducts.setVisibility(View.VISIBLE);
+            UiHelper.showEmptyState(emptyProducts, R.drawable.ic_empty_search,
+                    "Barang tidak ditemukan",
+                    "Coba kata kunci atau kategori lain.");
             return;
         }
-        tvEmptyProducts.setVisibility(View.GONE);
+        UiHelper.hideEmptyState(emptyProducts);
 
         // === KONSTRUKSI: IF-ELSE === Mode Grid versus Mode List
         if (isGridMode) {
@@ -177,15 +189,15 @@ public class CashierActivity extends AppCompatActivity implements View.OnClickLi
                 FrameLayout slotLeft = gridRow.findViewById(R.id.slotLeft);
                 FrameLayout slotRight = gridRow.findViewById(R.id.slotRight);
 
-                fillCardSlot(slotLeft, foundIndexes[i]);
+                fillCardSlot(slotLeft, foundIndexes[i], i);
                 if (i + 1 < foundCount) {                     // kartu kanan hanya ada jika masih ada produk berikutnya
-                    fillCardSlot(slotRight, foundIndexes[i + 1]);
+                    fillCardSlot(slotRight, foundIndexes[i + 1], i + 1);
                 }
                 layoutProductGrid.addView(gridRow);
             }
         } else {
             for (int i = 0; i < foundCount; i++) {
-                addListRow(foundIndexes[i]);
+                addListRow(foundIndexes[i], i);
             }
         }
     }
@@ -193,8 +205,9 @@ public class CashierActivity extends AppCompatActivity implements View.OnClickLi
     // APA FUNGSI : memasang SATU kartu produk (item_product_card.xml) ke dalam slot grid.
     // CARA KERJA : 1) inflate = membuat salinan baru dari XML, 2) cari view-nya, 3) isi dengan data
     //              produk (emoji / foto, pil stok, nama, harga), 4) simpan nama produk di tag kartu dan
-    //              buat kartu bisa diketuk, 5) tambahkan ke slot.
-    private void fillCardSlot(FrameLayout slot, int p) {
+    //              buat kartu bisa diketuk, 5) beri animasi sentuhan + animasi masuk bertahap (urutan = index),
+    //              6) tambahkan ke slot.
+    private void fillCardSlot(FrameLayout slot, int p, int index) {
         View card = getLayoutInflater().inflate(R.layout.item_product_card, slot, false);
         View box = card.findViewById(R.id.boxCardIcon);
         TextView tvEmoji = card.findViewById(R.id.tvCardEmoji);
@@ -210,12 +223,14 @@ public class CashierActivity extends AppCompatActivity implements View.OnClickLi
 
         card.setTag(DataStore.productNames[p]);   // label tersembunyi: kartu ini produk yang mana?
         card.setOnClickListener(this);            // saat diketuk -> onClick() di bawah
+        UiHelper.attachTapAnimation(card);        // mengecil 0,96 saat ditekan, memantul kembali saat dilepas
         slot.addView(card);
+        UiHelper.animateCardEntrance(card, index);
     }
 
     // APA FUNGSI : menambah SATU baris ringkas (item_product_list.xml) untuk mode List.
-    // CARA KERJA : langkahnya sama dengan kartu: inflate, isi, tag, pendengar klik, tambahkan.
-    private void addListRow(int p) {
+    // CARA KERJA : langkahnya sama dengan kartu: inflate, isi, tag, pendengar klik, animasi, tambahkan.
+    private void addListRow(int p, int index) {
         View row = getLayoutInflater().inflate(R.layout.item_product_list, layoutProductList, false);
         View box = row.findViewById(R.id.boxListIcon);
         TextView tvEmoji = row.findViewById(R.id.tvListEmoji);
@@ -231,7 +246,9 @@ public class CashierActivity extends AppCompatActivity implements View.OnClickLi
 
         row.setTag(DataStore.productNames[p]);
         row.setOnClickListener(this);
+        UiHelper.attachTapAnimation(row);
         layoutProductList.addView(row);
+        UiHelper.animateCardEntrance(row, index);
     }
 
     // ===============================================================
@@ -255,7 +272,8 @@ public class CashierActivity extends AppCompatActivity implements View.OnClickLi
 
     // APA FUNGSI : menambah SATU buah produk ke keranjang, hanya jika stok mencukupi.
     // CARA KERJA : 1) cari produknya, 2) lihat sudah berapa di keranjang, 3) tolak jika stok habis atau
-    //              kurang, 4) selain itu tambahkan, 5) perbarui tampilan.
+    //              kurang (satu-satunya batas jumlah), 4) selain itu tambahkan + beri "denyut" pada bilah keranjang,
+    //              5) perbarui tampilan.
     private void addToCart(String name) {
         int index = ProductHelper.findProductIndex(name);   // linear search
         if (index == -1) {
@@ -264,18 +282,19 @@ public class CashierActivity extends AppCompatActivity implements View.OnClickLi
         }
 
         int position = DataStore.findCartPosition(name);
-        int alreadyInCart = 0;
+        long alreadyInCart = 0;
         if (position >= 0) {
             alreadyInCart = DataStore.cartQuantities[position];
         }
 
         // === KONSTRUKSI: IF-ELSE === validasi stok
-        if (DataStore.stocks[index] == 0) {
+        if (DataStore.stocks[index] <= 0) {
             UiHelper.showMessage(this, name + " stoknya habis.");
         } else if (alreadyInCart + 1 > DataStore.stocks[index]) {
             UiHelper.showMessage(this, "Stok tidak cukup. Tersedia: " + DataStore.stocks[index]);
-        } else if (!DataStore.addCartItem(name, 1)) {
-            UiHelper.showMessage(this, "Keranjang penuh (maksimal " + DataStore.MAX_CART + " jenis barang).");
+        } else {
+            DataStore.addCartItem(name, 1);
+            UiHelper.pulse(layoutCartBar);
         }
 
         refreshCartViews();
@@ -300,12 +319,9 @@ public class CashierActivity extends AppCompatActivity implements View.OnClickLi
         }
     }
 
-    // Dipanggil saat bilah keranjang diketuk (android:onClick="onCartBarClick")
+    // Dipanggil saat bilah keranjang diketuk (android:onClick="onCartBarClick").
+    // Popup selalu dibuka; bila keranjang kosong, popup menampilkan tampilan kosong yang ramah.
     public void onCartBarClick(View view) {
-        if (DataStore.cartCount == 0) {
-            UiHelper.showMessage(this, "Nota kosong. Ketuk produk untuk mulai transaksi.");
-            return;
-        }
         openCartDialog();
     }
 
@@ -313,7 +329,7 @@ public class CashierActivity extends AppCompatActivity implements View.OnClickLi
     // POPUP KERANJANG & PEMBAYARAN
     // ===============================================================
 
-    // APA FUNGSI : membuka popup keranjang (bottom sheet).
+    // APA FUNGSI : membuka popup keranjang (bottom sheet yang meluncur dari bawah).
     // CARA KERJA : UiHelper.showDialog menampilkan dialog_cart.xml; lalu kita menghubungkan view-nya
     //              dengan cartDialog.findViewById (bukan findViewById biasa, karena view ini ada di popup).
     //              addTextChangedListener(this) membuat Kembalian dihitung setiap angka diketik.
@@ -321,7 +337,8 @@ public class CashierActivity extends AppCompatActivity implements View.OnClickLi
         cartDialog = UiHelper.showDialog(this, R.layout.dialog_cart, true);
 
         layoutCartItems = cartDialog.findViewById(R.id.layoutCartItems);
-        tvCartDialogEmpty = cartDialog.findViewById(R.id.tvCartDialogEmpty);
+        emptyCart = cartDialog.findViewById(R.id.emptyCart);
+        layoutCartPayment = cartDialog.findViewById(R.id.layoutCartPayment);
         tvCartDialogTotal = cartDialog.findViewById(R.id.tvCartDialogTotal);
         tvCartChange = cartDialog.findViewById(R.id.tvCartChange);
         chipCash = cartDialog.findViewById(R.id.chipCash);
@@ -338,14 +355,18 @@ public class CashierActivity extends AppCompatActivity implements View.OnClickLi
 
     // APA FUNGSI : menggambar baris keranjang dan total di dalam popup.
     // CARA KERJA : hapus baris lama, lalu buat satu baris baru per barang dengan "-", jumlah, dan "+".
+    //              Bila keranjang kosong: bagian pembayaran disembunyikan dan tampilan kosong dimunculkan.
     private void refreshCartDialog() {
         layoutCartItems.removeAllViews();
 
         // === KONSTRUKSI: PERULANGAN FOR === satu baris untuk setiap barang di keranjang
         for (int i = 0; i < DataStore.cartCount; i++) {
             int p = ProductHelper.findProductIndex(DataStore.cartNames[i]);
-            int price = DataStore.sellPrices[p];
-            int qty = DataStore.cartQuantities[i];
+            if (p == -1) {
+                continue;   // produk sudah tidak ada: lewati
+            }
+            long price = DataStore.sellPrices[p];
+            long qty = DataStore.cartQuantities[i];
 
             View row = getLayoutInflater().inflate(R.layout.item_cart_row, layoutCartItems, false);
             TextView tvName = row.findViewById(R.id.tvCartName);
@@ -365,15 +386,20 @@ public class CashierActivity extends AppCompatActivity implements View.OnClickLi
             btnMinus.setOnClickListener(this);
             btnPlus.setTag(DataStore.cartNames[i]);
             btnPlus.setOnClickListener(this);
+            UiHelper.attachTapToClickables(row);   // animasi sentuhan untuk tombol + dan -
 
             layoutCartItems.addView(row);
         }
 
-        // Pesan kosong di dalam popup
+        // Keranjang kosong: tampilan kosong ditampilkan, bagian pembayaran disembunyikan
         if (DataStore.cartCount == 0) {
-            tvCartDialogEmpty.setVisibility(View.VISIBLE);
+            UiHelper.showEmptyState(emptyCart, R.drawable.ic_empty_cart,
+                    "Keranjang masih kosong",
+                    "Ketuk produk di halaman Kasir untuk mulai transaksi.");
+            layoutCartPayment.setVisibility(View.GONE);
         } else {
-            tvCartDialogEmpty.setVisibility(View.GONE);
+            UiHelper.hideEmptyState(emptyCart);
+            layoutCartPayment.setVisibility(View.VISIBLE);
         }
         tvCartDialogTotal.setText(ProductHelper.formatRupiah(ProductHelper.calculateCartTotal()));
         updateChangeLabel();
@@ -468,12 +494,13 @@ public class CashierActivity extends AppCompatActivity implements View.OnClickLi
     // APA FUNGSI : menampilkan Kembalian, atau berapa uang yang masih kurang.
     // CARA KERJA : baca uang yang diketik; kosong -> Rp0; tidak valid -> pesan merah;
     //              kurang dari total -> "Kurang Rp..." merah; cukup -> kembalian berwarna hijau.
+    //              Semua angka bertipe long.
     private void updateChangeLabel() {
         if (tvCartChange == null || etCashPaid == null) {
             return;   // popup belum terbuka
         }
 
-        int total = ProductHelper.calculateCartTotal();
+        long total = ProductHelper.calculateCartTotal();
         String paidText = etCashPaid.getText().toString().trim();
 
         tvCartChange.setTextColor(getColor(R.color.text_primary));
@@ -484,7 +511,7 @@ public class CashierActivity extends AppCompatActivity implements View.OnClickLi
             return;
         }
 
-        int paid = ProductHelper.parseNumber(paidText);
+        long paid = ProductHelper.parseNumber(paidText);
         if (paid < 0) {
             tvCartChange.setText("Angka tidak valid");
             tvCartChange.setTextColor(getColor(R.color.red));
@@ -501,17 +528,27 @@ public class CashierActivity extends AppCompatActivity implements View.OnClickLi
     // "BAYAR": PERIKSA SEMUANYA, LALU BUKA POPUP KONFIRMASI YANG TEPAT
     // ===============================================================
     public void onPayClick(View view) {
-        int total = ProductHelper.calculateCartTotal();
+        long total = ProductHelper.calculateCartTotal();
 
         // --- Pemeriksaan 1: ada yang harus dibayar? ---
         if (DataStore.cartCount == 0) {
             UiHelper.showMessage(this, "Nota kosong. Ketuk produk untuk mulai transaksi.");
             return;
         }
-        // --- Pemeriksaan 2: masih ada tempat di array riwayat? ---
-        if (DataStore.transactionCount + DataStore.cartCount > DataStore.MAX_TRANSACTION_LINES) {
-            UiHelper.showMessage(this, "Riwayat penuh.");
-            return;
+
+        // --- Pemeriksaan 2: stok masih cukup untuk setiap baris keranjang? ---
+        // (Stok bisa berubah di tab Stok setelah barang masuk keranjang, jadi dicek ulang sebelum membayar.)
+        for (int i = 0; i < DataStore.cartCount; i++) {
+            int p = ProductHelper.findProductIndex(DataStore.cartNames[i]);
+            if (p == -1) {
+                UiHelper.showMessage(this, DataStore.cartNames[i] + " sudah tidak ada. Kosongkan keranjang lalu ulangi.");
+                return;
+            }
+            if (DataStore.cartQuantities[i] > DataStore.stocks[p]) {
+                UiHelper.showMessage(this, "Stok " + DataStore.cartNames[i] + " tinggal " + DataStore.stocks[p]
+                        + ". Kurangi jumlahnya di keranjang.");
+                return;
+            }
         }
 
         cashInputText = etCashPaid.getText().toString().trim();
@@ -528,7 +565,7 @@ public class CashierActivity extends AppCompatActivity implements View.OnClickLi
                     UiHelper.showMessage(this, "Isi uang yang diterima.");
                     return;
                 }
-                int paid = ProductHelper.parseNumber(cashInputText);
+                long paid = ProductHelper.parseNumber(cashInputText);
                 if (paid < 0) {
                     UiHelper.showMessage(this, "Uang diterima harus berupa angka.");
                     return;
@@ -576,7 +613,7 @@ public class CashierActivity extends AppCompatActivity implements View.OnClickLi
     // CARA KERJA : 1) buka dialog_pay_qris.xml, 2) muat gambar dari alamat (uri) yang tersimpan ke
     //              ImageView 200dp x 200dp, 3) jika gambarnya sudah hilang dari HP, tampilkan peringatan
     //              "QRIS Belum Diatur", 4) tulis total tagihan.
-    private void showQrisDialog(int total) {
+    private void showQrisDialog(long total) {
         Dialog dialog = UiHelper.showDialog(this, R.layout.dialog_pay_qris, false);
         ImageView ivQris = dialog.findViewById(R.id.ivQris);
         TextView tvQrisTotal = dialog.findViewById(R.id.tvQrisTotal);
@@ -636,7 +673,7 @@ public class CashierActivity extends AppCompatActivity implements View.OnClickLi
 
     // APA FUNGSI : popup konfirmasi TUNAI: Total, Uang Diterima, Kembalian.
     // CARA KERJA : buka dialog_pay_confirm.xml, isi tiga barisnya, dan hitung kembalian.
-    private void showCashConfirmDialog(int total, int paid) {
+    private void showCashConfirmDialog(long total, long paid) {
         Dialog dialog = UiHelper.showDialog(this, R.layout.dialog_pay_confirm, false);
 
         TextView tvTitle = dialog.findViewById(R.id.tvConfirmTitle);
@@ -662,7 +699,7 @@ public class CashierActivity extends AppCompatActivity implements View.OnClickLi
 
     // APA FUNGSI : popup konfirmasi TRANSFER / KARTU: Metode dan Total.
     // CARA KERJA : layout popup sama dengan tunai, tetapi baris ketiga disembunyikan.
-    private void showTransferConfirmDialog(int total) {
+    private void showTransferConfirmDialog(long total) {
         Dialog dialog = UiHelper.showDialog(this, R.layout.dialog_pay_confirm, false);
 
         TextView tvTitle = dialog.findViewById(R.id.tvConfirmTitle);
@@ -709,15 +746,18 @@ public class CashierActivity extends AppCompatActivity implements View.OnClickLi
 
         // === KONSTRUKSI: PERULANGAN FOR ===
         // APA FUNGSI : memproses setiap baris keranjang: kurangi stok, simpan penjualan, tulis log stok.
-        // CARA KERJA : untuk tiap baris: 1) hitung omzet dan laba, 2) kurangi stok produk,
+        // CARA KERJA : untuk tiap baris: 1) hitung omzet dan laba (long), 2) kurangi stok produk,
         //              3) tambahkan baris ke array transaksi (Riwayat / Laporan) - langsung tersimpan permanen,
         //              4) tambahkan catatan "Keluar" ke log pergerakan - juga langsung tersimpan permanen.
         for (int i = 0; i < DataStore.cartCount; i++) {
             int p = ProductHelper.findProductIndex(DataStore.cartNames[i]);
-            int qty = DataStore.cartQuantities[i];
+            if (p == -1) {
+                continue;   // jaga-jaga (sudah diperiksa di onPayClick)
+            }
+            long qty = DataStore.cartQuantities[i];
 
-            int revenue = DataStore.sellPrices[p] * qty;
-            int profit = ProductHelper.calculateProfit(DataStore.costPrices[p], DataStore.sellPrices[p], qty);
+            long revenue = DataStore.sellPrices[p] * qty;
+            long profit = ProductHelper.calculateProfit(DataStore.costPrices[p], DataStore.sellPrices[p], qty);
 
             DataStore.stocks[p] = DataStore.stocks[p] - qty;
 

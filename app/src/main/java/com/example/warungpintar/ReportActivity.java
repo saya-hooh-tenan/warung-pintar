@@ -11,20 +11,23 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.warungpintar.data.DataStore;
 import com.example.warungpintar.util.ProductHelper;
+import com.example.warungpintar.util.TrendChartView;
 import com.example.warungpintar.util.UiHelper;
 
 // === KONSTRUKSI: PACKAGE ===
 // APA FUNGSI : import dari package ".data" dan ".util" (lihat baris di atas).
 // CARA KERJA : DataStore = array transaksi + QRIS, ProductHelper = filter periode dan jumlah,
-//              UiHelper = tab, pemilih gambar, dan gaya tampilan.
+//              TrendChartView = grafik garis kustom, UiHelper = tab, pemilih gambar, animasi, dan gaya tampilan.
 
 /**
- * TAB "LAPORAN": kartu KPI + dua diagram batang untuk periode terpilih,
+ * TAB "LAPORAN": kartu KPI, Grafik Tren Omzet & Laba, dua diagram batang untuk periode terpilih,
  * "Pengaturan QRIS Toko", dan tombol "Keluar Akun".
  * File layout: res/layout/activity_report.xml
  *
  * Diagram batang TIDAK memakai library. Setiap batang adalah View berwarna biasa di dalam
- * lintasan abu-abu. Kita hanya mengubah layout_weight (0..100) sehingga batang mengisi persen itu.
+ * lintasan abu-abu. Kita hanya mengubah layout_weight (0..100) sehingga batang mengisi persen itu,
+ * lalu UiHelper.animateBarGrow membuatnya "tumbuh" dari 0% ke 100% selama 400 ms.
+ * Grafik Tren digambar oleh TrendChartView (Canvas + Paint) dan ikut beranimasi 400 ms.
  */
 public class ReportActivity extends AppCompatActivity {
 
@@ -33,11 +36,12 @@ public class ReportActivity extends AppCompatActivity {
     private String selectedPeriod = "Bulan ini";   // Hari ini, Kemarin, Minggu ini, Bulan ini
 
     private TextView segToday, segYesterday, segWeek, segMonth;
-    private TextView tvKpiOmzet, tvKpiLaba, tvKpiTrx, tvKpiAvg, tvProfitChartEmpty, tvMethodChartEmpty;
+    private TextView tvKpiOmzet, tvKpiLaba, tvKpiTrx, tvKpiAvg, tvChartDetail;
     private TextView tvQrisStatus, tvAccountName;
-    private View btnQrisRemove;
+    private View btnQrisRemove, emptyTrend, emptyProfit, emptyMethod;
     private ImageView ivQrisPreview;
-    private LinearLayout layoutProfitChart, layoutMethodChart;
+    private LinearLayout layoutContent, layoutProfitChart, layoutMethodChart;
+    private TrendChartView trendChart;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -56,20 +60,30 @@ public class ReportActivity extends AppCompatActivity {
         tvKpiLaba = findViewById(R.id.tvKpiLaba);
         tvKpiTrx = findViewById(R.id.tvKpiTrx);
         tvKpiAvg = findViewById(R.id.tvKpiAvg);
-        tvProfitChartEmpty = findViewById(R.id.tvProfitChartEmpty);
-        tvMethodChartEmpty = findViewById(R.id.tvMethodChartEmpty);
+        tvChartDetail = findViewById(R.id.tvChartDetail);
+        trendChart = findViewById(R.id.trendChart);
+        emptyTrend = findViewById(R.id.emptyTrend);
+        emptyProfit = findViewById(R.id.emptyProfit);
+        emptyMethod = findViewById(R.id.emptyMethod);
         tvQrisStatus = findViewById(R.id.tvQrisStatus);
         tvAccountName = findViewById(R.id.tvAccountName);
         btnQrisRemove = findViewById(R.id.btnQrisRemove);
         ivQrisPreview = findViewById(R.id.ivQrisPreview);
+        layoutContent = findViewById(R.id.layoutContent);
         layoutProfitChart = findViewById(R.id.layoutProfitChart);
         layoutMethodChart = findViewById(R.id.layoutMethodChart);
 
         tvAccountName.setText("Masuk sebagai " + DataStore.loggedInUser);
 
+        // APA FUNGSI : memberi tahu grafik TextView mana yang menampilkan detail titik yang diketuk.
+        trendChart.setDetailTextView(tvChartDetail);
+
         updatePeriodButtons();
         showReport();
         showQrisSettings();
+
+        // Seluruh kartu laporan masuk satu per satu (fade-in + naik, jeda 30 ms per kartu)
+        UiHelper.animateChildrenEntrance(layoutContent, layoutContent.getChildCount());
     }
 
     // ===============================================================
@@ -77,6 +91,7 @@ public class ReportActivity extends AppCompatActivity {
     // ===============================================================
 
     // APA FUNGSI : empat tombol periode. CARA KERJA : tag-nya adalah nama periode.
+    //              Setelah periode berganti, KPI, grafik, dan diagram dihitung ulang dan beranimasi lagi dari 0%.
     public void onPeriodClick(View view) {
         selectedPeriod = view.getTag().toString();
         updatePeriodButtons();
@@ -107,9 +122,10 @@ public class ReportActivity extends AppCompatActivity {
         }
     }
 
-    // APA FUNGSI : mengisi kartu KPI dan kedua diagram untuk periode terpilih.
+    // APA FUNGSI : mengisi kartu KPI, Grafik Tren, dan kedua diagram batang untuk periode terpilih.
     private void showReport() {
         showKpis();
+        showTrendChart();
         showProfitChart();
         showMethodChart();
     }
@@ -118,14 +134,14 @@ public class ReportActivity extends AppCompatActivity {
     // 4 KARTU KPI
     // ===============================================================
     // APA FUNGSI : Omzet, Laba kotor, Transaksi, dan Rata-rata nota.
-    // CARA KERJA : helper hanya menjumlahkan baris yang termasuk periode.
+    // CARA KERJA : helper hanya menjumlahkan baris yang termasuk periode. Semua uang bertipe long.
     //              Rata-rata = omzet / jumlah transaksi (jangan pernah membagi dengan nol!).
     private void showKpis() {
-        int revenue = ProductHelper.sumRevenueInPeriod(selectedPeriod);
-        int profit = ProductHelper.sumProfitInPeriod(selectedPeriod);
+        long revenue = ProductHelper.sumRevenueInPeriod(selectedPeriod);
+        long profit = ProductHelper.sumProfitInPeriod(selectedPeriod);
         int transactions = ProductHelper.countTransactionsInPeriod(selectedPeriod);
 
-        int average = 0;
+        long average = 0;
         if (transactions > 0) {
             average = revenue / transactions;
         }
@@ -137,38 +153,69 @@ public class ReportActivity extends AppCompatActivity {
     }
 
     // ===============================================================
+    // GRAFIK TREN OMZET & LABA (TrendChartView)
+    // ===============================================================
+    // APA FUNGSI : mengisi grafik dengan data harian periode terpilih lalu menjalankan animasinya.
+    // CARA KERJA : 1) setPeriod membuat grafik menjumlahkan omzet + laba PER HARI,
+    //              2) jika tidak ada penjualan sama sekali pada periode itu, grafik disembunyikan dan
+    //                 tampilan kosong (ikon + penjelasan) ditampilkan; bilah detail juga disembunyikan,
+    //              3) jika ada data (1 titik maupun banyak titik): tampilkan grafik dan jalankan
+    //                 startChartAnimation() agar garis "tumbuh" dari 0% ke 100% dalam 400 ms.
+    private void showTrendChart() {
+        trendChart.setPeriod(selectedPeriod);
+
+        // === KONSTRUKSI: IF-ELSE ===
+        if (trendChart.hasData()) {
+            UiHelper.hideEmptyState(emptyTrend);
+            tvChartDetail.setVisibility(View.VISIBLE);
+            trendChart.setVisibility(View.VISIBLE);
+            trendChart.startChartAnimation();
+        } else {
+            trendChart.setVisibility(View.GONE);
+            tvChartDetail.setVisibility(View.GONE);
+            UiHelper.showEmptyState(emptyTrend, R.drawable.ic_empty_chart,
+                    "Belum ada data grafik",
+                    "Grafik tren akan muncul setelah ada penjualan pada periode ini.");
+        }
+    }
+
+    // ===============================================================
     // DIAGRAM 1: OMZET & LABA PER PRODUK
     // ===============================================================
     private void showProfitChart() {
         layoutProfitChart.removeAllViews();
 
         // APA FUNGSI : langkah 1 = omzet dan laba setiap produk dalam periode.
-        // CARA KERJA : dua array yang sejajar dengan array produk (indeks sama = produk sama).
-        int[] omzetPerProduct = new int[DataStore.MAX_PRODUCTS];
-        int[] labaPerProduct = new int[DataStore.MAX_PRODUCTS];
+        // CARA KERJA : dua array long yang sejajar dengan array produk (indeks sama = produk sama).
+        //              Ukurannya mengikuti jumlah produk saat ini, jadi tidak ada batas tetap.
+        long[] omzetPerProduct = new long[DataStore.productCount];
+        long[] labaPerProduct = new long[DataStore.productCount];
         for (int p = 0; p < DataStore.productCount; p++) {
             omzetPerProduct[p] = ProductHelper.sumRevenueForProductInPeriod(DataStore.productNames[p], selectedPeriod);
             labaPerProduct[p] = ProductHelper.sumProfitForProductInPeriod(DataStore.productNames[p], selectedPeriod);
         }
 
         // Omzet terbesar mendapat batang terpanjang (100%). Laba selalu lebih kecil dari omzet.
-        int maxOmzet = ProductHelper.findMaxValue(omzetPerProduct, DataStore.productCount);
+        long maxOmzet = ProductHelper.findMaxValue(omzetPerProduct, DataStore.productCount);
 
-        // Pesan kosong
+        // Tampilan kosong
         if (maxOmzet == 0) {
-            tvProfitChartEmpty.setVisibility(View.VISIBLE);
+            UiHelper.showEmptyState(emptyProfit, R.drawable.ic_empty_chart,
+                    "Belum ada penjualan",
+                    "Omzet dan laba tiap produk akan tampil di sini setelah ada transaksi pada periode ini.");
             return;
         }
-        tvProfitChartEmpty.setVisibility(View.GONE);
+        UiHelper.hideEmptyState(emptyProfit);
 
         // APA FUNGSI : langkah 2 = meranking produk dari omzet terbesar ke terkecil.
         // CARA KERJA : selection sort pada array kecil "order" (lihat ProductHelper).
-        int[] order = new int[DataStore.MAX_PRODUCTS];
+        int[] order = new int[DataStore.productCount];
         ProductHelper.sortIndexesByValue(omzetPerProduct, order, DataStore.productCount, true);
 
         // === KONSTRUKSI: PERULANGAN WHILE ===
         // APA FUNGSI : langkah 3 = satu batang ganda per produk, maksimal 8, berhenti di produk beromzet 0.
-        // CARA KERJA : kita tidak tahu berapa produk yang laku, jadi "while" cocok.
+        // CARA KERJA : kita tidak tahu berapa produk yang laku, jadi "while" cocok. Tiap batang dipasang
+        //              panjang akhirnya lalu dianimasikan tumbuh dari 0% ke 100%.
         int position = 0;
         while (position < DataStore.productCount && position < 8 && omzetPerProduct[order[position]] > 0) {
             int p = order[position];
@@ -187,6 +234,8 @@ public class ReportActivity extends AppCompatActivity {
             setBarWeight(barLaba, ProductHelper.calculateBarWidth(labaPerProduct[p], maxOmzet, 100));
 
             layoutProfitChart.addView(row);
+            UiHelper.animateBarGrow(barOmzet);
+            UiHelper.animateBarGrow(barLaba);
             position++;
         }
     }
@@ -197,22 +246,24 @@ public class ReportActivity extends AppCompatActivity {
     private void showMethodChart() {
         layoutMethodChart.removeAllViews();
 
-        int totalRevenue = ProductHelper.sumRevenueInPeriod(selectedPeriod);
+        long totalRevenue = ProductHelper.sumRevenueInPeriod(selectedPeriod);
 
         if (totalRevenue == 0) {
-            tvMethodChartEmpty.setVisibility(View.VISIBLE);
+            UiHelper.showEmptyState(emptyMethod, R.drawable.ic_empty_chart,
+                    "Belum ada pembayaran",
+                    "Porsi Tunai, QRIS, dan Transfer akan tampil di sini setelah ada transaksi.");
             return;
         }
-        tvMethodChartEmpty.setVisibility(View.GONE);
+        UiHelper.hideEmptyState(emptyMethod);
 
         // APA FUNGSI : satu batang untuk setiap metode pembayaran.
         // CARA KERJA : kode metode disimpan di array kecil; perulangan "for" memprosesnya satu per satu:
-        //              omzet metode itu -> bagiannya dari total (%) -> panjang batang.
+        //              omzet metode itu -> bagiannya dari total (%) -> panjang batang -> animasi tumbuh.
         String[] methods = {"Cash", "QRIS", "Transfer"};
 
         // === KONSTRUKSI: PERULANGAN FOR ===
         for (int i = 0; i < methods.length; i++) {
-            int methodRevenue = ProductHelper.sumRevenueByMethodInPeriod(methods[i], selectedPeriod);
+            long methodRevenue = ProductHelper.sumRevenueByMethodInPeriod(methods[i], selectedPeriod);
             int percent = ProductHelper.calculateBarWidth(methodRevenue, totalRevenue, 100);
 
             View row = getLayoutInflater().inflate(R.layout.item_bar_row, layoutMethodChart, false);
@@ -225,6 +276,7 @@ public class ReportActivity extends AppCompatActivity {
             setBarWeight(viewBar, percent);
 
             layoutMethodChart.addView(row);
+            UiHelper.animateBarGrow(viewBar);
         }
     }
 

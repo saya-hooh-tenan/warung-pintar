@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   APA FUNGSI FILE INI : satu baris produk pada Daftar stok.
-  CARA KERJANYA       : seluruh baris bisa diketuk untuk mengedit; tombol "Edit" kecil di kanan membuat fitur edit lebih jelas. Kanan juga memuat jumlah stok dan pil status.
+  CARA KERJANYA       : baris = kartu 16dp dengan padding seragam 8dp, thumbnail di dalamnya 12dp; seluruh baris bisa diketuk untuk mengedit; tombol "Edit" kecil di kanan membuat fitur edit lebih jelas. Kanan juga memuat jumlah stok dan pil status.
 -->
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
@@ -10,7 +10,7 @@
     android:orientation="horizontal"
     android:gravity="center_vertical"
     android:background="@drawable/bg_row_normal"
-    android:padding="12dp"
+    android:padding="8dp"
     android:layout_marginBottom="8dp"
     android:minHeight="64dp"
     android:clickable="true"
@@ -73,6 +73,7 @@
         android:layout_width="76dp"
         android:gravity="center_horizontal"
         android:layout_marginStart="6dp"
+        android:layout_marginEnd="4dp"
         android:layout_height="wrap_content"
         android:orientation="vertical">
         <TextView
@@ -80,7 +81,10 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center"
-            android:textSize="18sp"
+            android:maxLines="1"
+            app:autoSizeTextType="uniform"
+            app:autoSizeMinTextSize="9sp"
+            app:autoSizeMaxTextSize="18sp"
             android:textStyle="bold"
             android:textColor="@color/text_primary" />
         <TextView

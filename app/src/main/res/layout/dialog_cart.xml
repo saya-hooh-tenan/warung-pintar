@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  APA FUNGSI FILE INI : popup Keranjang & Pembayaran (muncul dari bawah layar).
-  CARA KERJANYA       : dibungkus ScrollView supaya kotak isian dan tombol Bayar tidak tertutup keyboard. Java mengisi daftar barang, total, dan menghitung Kembalian.
+  APA FUNGSI FILE INI : popup Keranjang & Pembayaran (bottom sheet yang meluncur naik dari bawah layar).
+  CARA KERJANYA       : dibungkus ScrollView supaya kotak isian dan tombol Bayar tidak tertutup keyboard. Java mengisi daftar barang,
+                        total, dan menghitung Kembalian. Bila keranjang kosong, bagian pembayaran disembunyikan dan tampilan kosong dimunculkan.
 -->
 <ScrollView
     xmlns:android="http://schemas.android.com/apk/res/android"
@@ -9,241 +10,261 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content">
     <LinearLayout
-        android:background="@drawable/bg_sheet_top"
-        android:padding="20dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical">
+        android:orientation="vertical"
+        android:padding="20dp"
+        android:background="@drawable/bg_sheet_top">
+        <!-- Apa fungsi: judul popup + tombol Tutup | Cara kerja: baris horizontal; judul menyerap sisa lebar -->
         <LinearLayout
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content">
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
             <TextView
                 style="@style/CardTitle"
                 android:layout_width="0dp"
+                android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="Keranjang"
-                android:textSize="20sp"
-                android:layout_height="wrap_content" />
+                android:textSize="20sp" />
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:padding="10dp"
+                android:gravity="center"
                 android:text="Tutup"
                 android:textSize="14sp"
                 android:textStyle="bold"
                 android:textColor="@color/text_secondary"
-                android:gravity="center"
-                android:padding="10dp"
-                android:onClick="onCartCloseClick"
-                android:clickable="true" />
+                android:clickable="true"
+                android:focusable="true"
+                android:onClick="onCartCloseClick" />
         </LinearLayout>
         <!-- Apa fungsi: daftar isi keranjang | Cara kerja: Java menambahkan satu baris untuk setiap barang di keranjang -->
         <LinearLayout
             android:id="@+id/layoutCartItems"
-            android:layout_marginTop="12dp"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
             android:orientation="vertical" />
-        <TextView
-            android:id="@+id/tvCartDialogEmpty"
+        <!-- Apa fungsi: tampilan kosong keranjang | Cara kerja: include view_empty_state; Java menampilkannya hanya saat keranjang kosong -->
+        <include
+            android:id="@+id/emptyCart"
+            layout="@layout/view_empty_state"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:padding="16dp"
-            android:textSize="14sp"
-            android:textColor="@color/text_secondary"
-            android:text="Nota kosong. Ketuk produk untuk mulai transaksi."
-            android:visibility="gone" />
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:background="@color/card_border"
-            android:layout_marginTop="4dp" />
-        <LinearLayout
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:layout_marginTop="12dp"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content">
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Total"
-                android:textSize="15sp"
-                android:textColor="@color/text_secondary" />
-            <TextView
-                android:id="@+id/tvCartDialogTotal"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:textSize="22sp"
-                android:textStyle="bold"
-                android:textColor="@color/emerald" />
-        </LinearLayout>
-        <TextView
-            style="@style/FieldLabel"
-            android:text="Metode pembayaran"
-            android:layout_width="wrap_content"
             android:layout_height="wrap_content" />
-        <!-- Apa fungsi: pilihan metode pembayaran | Cara kerja: tiga chip; tag berisi kode metode (Cash / QRIS / Transfer) yang dibaca onPaymentSelect() -->
+        <!-- Apa fungsi: seluruh bagian pembayaran (total, metode, uang diterima, tombol) | Cara kerja: dibungkus satu LinearLayout supaya Java bisa menyembunyikannya sekaligus saat keranjang kosong -->
         <LinearLayout
-            android:orientation="horizontal"
-            android:layout_marginTop="6dp"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content">
-            <TextView
-                android:id="@+id/chipCash"
-                style="@style/Chip"
-                android:text="Tunai"
-                android:tag="Cash"
-                android:onClick="onPaymentSelect"
-                android:layout_marginEnd="4dp"
-                android:textSize="12sp"
-                android:paddingStart="4dp"
-                android:paddingEnd="4dp"
-                android:layout_width="0dp"
-                android:layout_weight="1"
-                android:maxLines="1"
-                android:layout_height="wrap_content" />
-            <TextView
-                android:id="@+id/chipQris"
-                style="@style/Chip"
-                android:text="QRIS"
-                android:tag="QRIS"
-                android:onClick="onPaymentSelect"
-                android:layout_marginStart="4dp"
-                android:layout_marginEnd="4dp"
-                android:textSize="12sp"
-                android:paddingStart="4dp"
-                android:paddingEnd="4dp"
-                android:layout_width="0dp"
-                android:layout_weight="1"
-                android:maxLines="1"
-                android:layout_height="wrap_content" />
-            <TextView
-                android:id="@+id/chipTransfer"
-                style="@style/Chip"
-                android:text="Transfer / Kartu"
-                android:tag="Transfer"
-                android:onClick="onPaymentSelect"
-                android:layout_marginStart="4dp"
-                android:layout_weight="1.6"
-                android:textSize="12sp"
-                android:paddingStart="4dp"
-                android:paddingEnd="4dp"
-                android:layout_width="0dp"
-                android:maxLines="1"
-                android:layout_height="wrap_content" />
-        </LinearLayout>
-        <!-- Apa fungsi: bagian khusus pembayaran Tunai | Cara kerja: hanya terlihat saat chip Tunai dipilih; disembunyikan (gone) untuk QRIS / Transfer -->
-        <LinearLayout
-            android:id="@+id/layoutCashSection"
+            android:id="@+id/layoutCartPayment"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical">
-            <TextView
-                style="@style/FieldLabel"
-                android:text="Uang diterima"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content" />
-            <EditText
-                android:id="@+id/etCashPaid"
-                style="@style/FieldInput"
-                android:hint="Rp"
-                android:inputType="number"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content" />
-            <!-- Apa fungsi: tiga tombol pintas uang tunai (sama lebar) | Cara kerja: tag = nominal ("exact" = uang pas). Diketuk -> kotak isian terisi dan Kembalian langsung dihitung -->
-            <LinearLayout
-                android:orientation="horizontal"
-                android:layout_marginTop="8dp"
+            <View
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content">
-                <TextView
-                    android:id="@+id/btnCashExact"
-                    style="@style/Chip"
-                    android:text="Uang Pas"
-                    android:tag="exact"
-                    android:onClick="onCashShortcutClick"
-                    android:layout_marginEnd="4dp"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:paddingStart="6dp"
-                    android:paddingEnd="6dp"
-                    android:maxLines="1"
-                    android:layout_height="wrap_content" />
-                <TextView
-                    android:id="@+id/btnCash50"
-                    style="@style/Chip"
-                    android:text="50.000"
-                    android:tag="50000"
-                    android:onClick="onCashShortcutClick"
-                    android:layout_marginStart="4dp"
-                    android:layout_marginEnd="4dp"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:paddingStart="6dp"
-                    android:paddingEnd="6dp"
-                    android:maxLines="1"
-                    android:layout_height="wrap_content" />
-                <TextView
-                    android:id="@+id/btnCash100"
-                    style="@style/Chip"
-                    android:text="100.000"
-                    android:tag="100000"
-                    android:onClick="onCashShortcutClick"
-                    android:layout_marginStart="4dp"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:paddingStart="6dp"
-                    android:paddingEnd="6dp"
-                    android:maxLines="1"
-                    android:layout_height="wrap_content" />
-            </LinearLayout>
+                android:layout_height="1dp"
+                android:layout_marginTop="4dp"
+                android:background="@color/card_border" />
+            <!-- Apa fungsi: baris Total belanja | Cara kerja: label di kiri, nilai hijau besar di kanan (mengecil otomatis bila sangat panjang) -->
             <LinearLayout
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content">
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
                 <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Kembalian"
-                    android:textSize="14sp"
-                    android:textColor="@color/text_secondary" />
-                <TextView
-                    android:id="@+id/tvCartChange"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textSize="16sp"
+                    android:text="Total"
+                    android:textSize="15sp"
+                    android:textColor="@color/text_secondary" />
+                <TextView
+                    android:id="@+id/tvCartDialogTotal"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="12dp"
+                    android:gravity="end"
+                    android:maxLines="1"
+                    app:autoSizeTextType="uniform"
+                    app:autoSizeMinTextSize="12sp"
+                    app:autoSizeMaxTextSize="22sp"
                     android:textStyle="bold"
-                    android:textColor="@color/text_primary" />
+                    android:textColor="@color/emerald" />
             </LinearLayout>
-        </LinearLayout>
-        <LinearLayout
-            android:orientation="horizontal"
-            android:layout_marginTop="18dp"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content">
             <TextView
-                style="@style/ButtonOutline"
-                android:text="Kosongkan"
-                android:onClick="onClearCartClick"
-                android:layout_width="0dp"
-                android:layout_weight="1"
-                android:layout_marginEnd="6dp"
-                android:layout_height="wrap_content" />
-            <TextView
-                style="@style/ButtonGreen"
-                android:text="Bayar"
-                android:onClick="onPayClick"
-                android:layout_width="0dp"
-                android:layout_weight="1.6"
-                android:layout_marginStart="6dp"
-                android:layout_height="wrap_content" />
+                style="@style/FieldLabel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Metode pembayaran" />
+            <!-- Apa fungsi: pilihan metode pembayaran | Cara kerja: tiga chip kapsul 50dp; tag berisi kode metode (Cash / QRIS / Transfer) yang dibaca onPaymentSelect() -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:orientation="horizontal">
+                <TextView
+                    android:id="@+id/chipCash"
+                    style="@style/Chip"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="4dp"
+                    android:paddingStart="4dp"
+                    android:paddingEnd="4dp"
+                    android:maxLines="1"
+                    android:textSize="12sp"
+                    android:text="Tunai"
+                    android:tag="Cash"
+                    android:onClick="onPaymentSelect" />
+                <TextView
+                    android:id="@+id/chipQris"
+                    style="@style/Chip"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="4dp"
+                    android:layout_marginEnd="4dp"
+                    android:paddingStart="4dp"
+                    android:paddingEnd="4dp"
+                    android:maxLines="1"
+                    android:textSize="12sp"
+                    android:text="QRIS"
+                    android:tag="QRIS"
+                    android:onClick="onPaymentSelect" />
+                <TextView
+                    android:id="@+id/chipTransfer"
+                    style="@style/Chip"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1.6"
+                    android:layout_marginStart="4dp"
+                    android:paddingStart="4dp"
+                    android:paddingEnd="4dp"
+                    android:maxLines="1"
+                    android:textSize="12sp"
+                    android:text="Transfer / Kartu"
+                    android:tag="Transfer"
+                    android:onClick="onPaymentSelect" />
+            </LinearLayout>
+            <!-- Apa fungsi: bagian khusus pembayaran Tunai | Cara kerja: hanya terlihat saat chip Tunai dipilih; disembunyikan (gone) untuk QRIS / Transfer -->
+            <LinearLayout
+                android:id="@+id/layoutCashSection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+                <TextView
+                    style="@style/FieldLabel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Uang diterima" />
+                <!-- Apa fungsi: kolom uang diterima | Cara kerja: hanya angka, maksimal 15 digit (sesuai ProductHelper.parseNumber); Kembalian dihitung setiap angka diketik -->
+                <EditText
+                    android:id="@+id/etCashPaid"
+                    style="@style/FieldInput"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="Rp"
+                    android:inputType="number"
+                    android:maxLength="15" />
+                <!-- Apa fungsi: tiga tombol pintas uang tunai (sama lebar) | Cara kerja: tag = nominal ("exact" = uang pas). Diketuk -> kotak isian terisi dan Kembalian langsung dihitung -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal">
+                    <TextView
+                        android:id="@+id/btnCashExact"
+                        style="@style/Chip"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_marginEnd="4dp"
+                        android:paddingStart="6dp"
+                        android:paddingEnd="6dp"
+                        android:maxLines="1"
+                        android:text="Uang Pas"
+                        android:tag="exact"
+                        android:onClick="onCashShortcutClick" />
+                    <TextView
+                        android:id="@+id/btnCash50"
+                        style="@style/Chip"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_marginStart="4dp"
+                        android:layout_marginEnd="4dp"
+                        android:paddingStart="6dp"
+                        android:paddingEnd="6dp"
+                        android:maxLines="1"
+                        android:text="50.000"
+                        android:tag="50000"
+                        android:onClick="onCashShortcutClick" />
+                    <TextView
+                        android:id="@+id/btnCash100"
+                        style="@style/Chip"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_marginStart="4dp"
+                        android:paddingStart="6dp"
+                        android:paddingEnd="6dp"
+                        android:maxLines="1"
+                        android:text="100.000"
+                        android:tag="100000"
+                        android:onClick="onCashShortcutClick" />
+                </LinearLayout>
+                <!-- Apa fungsi: baris Kembalian | Cara kerja: nilai berubah warna (merah = kurang, hijau = cukup) oleh Java -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Kembalian"
+                        android:textSize="14sp"
+                        android:textColor="@color/text_secondary" />
+                    <TextView
+                        android:id="@+id/tvCartChange"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_marginStart="12dp"
+                        android:gravity="end"
+                        android:maxLines="1"
+                        app:autoSizeTextType="uniform"
+                        app:autoSizeMinTextSize="10sp"
+                        app:autoSizeMaxTextSize="16sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/text_primary" />
+                </LinearLayout>
+            </LinearLayout>
+            <!-- Apa fungsi: tombol Kosongkan dan Bayar | Cara kerja: dua tombol berdampingan; Bayar lebih lebar (weight 1.6) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:orientation="horizontal">
+                <TextView
+                    style="@style/ButtonOutline"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="6dp"
+                    android:text="Kosongkan"
+                    android:onClick="onClearCartClick" />
+                <TextView
+                    style="@style/ButtonGreen"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1.6"
+                    android:layout_marginStart="6dp"
+                    android:text="Bayar"
+                    android:onClick="onPayClick" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

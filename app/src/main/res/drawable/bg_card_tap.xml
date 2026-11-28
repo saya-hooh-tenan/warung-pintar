@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  APA FUNGSI : kartu putih yang bisa diketuk.
-  CARA KERJA : sama seperti bg_card_white tetapi dibungkus ripple (animasi sentuhan); mask menjaga ripple tetap di dalam sudut membulat.
+  APA FUNGSI : kartu putih yang bisa diketuk (kartu produk grid dan baris produk mode List).
+  CARA KERJA : sama seperti bg_card_white (sudut 16dp) tetapi dibungkus ripple; mask bersudut 16dp menjaga ripple tetap di dalam sudut membulat.
 -->
 <ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#1A000000">
     <item>

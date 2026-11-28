@@ -6,85 +6,88 @@
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_height="match_parent"
-    android:background="@drawable/bg_system_bars"
-    android:fitsSystemWindows="true"
     android:layout_width="match_parent"
-    android:orientation="vertical">
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@drawable/bg_system_bars"
+    android:fitsSystemWindows="true">
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
         android:background="@color/bg_screen">
+        <!-- Apa fungsi: wadah isi layar | Cara kerja: id layoutContent dipakai Java untuk animasi masuk (judul, KPI) -->
         <LinearLayout
-            android:padding="10dp"
-            android:paddingBottom="24dp"
+            android:id="@+id/layoutContent"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:padding="10dp"
+            android:paddingBottom="24dp">
+            <!-- Apa fungsi: judul "Stok" dan tombol Daftar stok / Log pergerakan | Cara kerja: kapsul 50dp berisi dua segmen; tag "List" atau "Log" dibaca onStockViewClick() -->
             <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
                 android:layout_marginStart="6dp"
                 android:layout_marginEnd="6dp"
                 android:layout_marginTop="8dp"
-                android:layout_marginBottom="12dp"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content">
+                android:layout_marginBottom="12dp">
                 <LinearLayout
                     android:layout_width="0dp"
-                    android:layout_weight="1"
                     android:layout_height="wrap_content"
+                    android:layout_weight="1"
                     android:orientation="vertical">
                     <TextView
                         style="@style/PageTitle"
-                        android:text="Stok"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content" />
+                        android:layout_height="wrap_content"
+                        android:text="Stok" />
                 </LinearLayout>
                 <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
                     android:orientation="horizontal"
                     android:background="@drawable/bg_segment"
-                    android:padding="4dp"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content">
+                    android:padding="4dp">
                     <TextView
                         android:id="@+id/segStockList"
                         style="@style/Segment"
-                        android:text="Daftar stok"
-                        android:tag="List"
-                        android:onClick="onStockViewClick"
                         android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
                         android:layout_weight="0"
                         android:paddingStart="12dp"
                         android:paddingEnd="12dp"
-                        android:layout_height="wrap_content" />
+                        android:text="Daftar stok"
+                        android:tag="List"
+                        android:onClick="onStockViewClick" />
                     <TextView
                         android:id="@+id/segStockLog"
                         style="@style/Segment"
-                        android:text="Log pergerakan"
-                        android:tag="Log"
-                        android:onClick="onStockViewClick"
                         android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
                         android:layout_weight="0"
                         android:paddingStart="12dp"
                         android:paddingEnd="12dp"
-                        android:layout_height="wrap_content" />
+                        android:text="Log pergerakan"
+                        android:tag="Log"
+                        android:onClick="onStockViewClick" />
                 </LinearLayout>
             </LinearLayout>
-            <!-- Apa fungsi: kartu KPI 2x2, baris 1 | Cara kerja: dua kartu sama lebar (weight 1); angka mengecil otomatis jika terlalu panjang (autoSize) -->
+            <!-- Apa fungsi: kartu KPI 2x2, baris 1 (Total produk, Kritis / habis) | Cara kerja: dua kartu sama lebar (weight 1); angka mengecil otomatis jika terlalu panjang (autoSize), sehingga nilai besar tetap muat -->
             <LinearLayout
-                android:orientation="horizontal"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content">
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
                 <LinearLayout
-                    android:background="@drawable/bg_card_white"
-                    android:padding="16dp"
                     android:layout_width="0dp"
+                    android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:layout_margin="6dp"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical">
+                    android:orientation="vertical"
+                    android:padding="16dp"
+                    android:background="@drawable/bg_card_white">
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -96,23 +99,23 @@
                         android:id="@+id/tvKpiTotal"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:gravity="center"
                         android:layout_marginTop="6dp"
+                        android:gravity="center"
                         android:maxLines="1"
                         app:autoSizeTextType="uniform"
-                        app:autoSizeMinTextSize="12sp"
+                        app:autoSizeMinTextSize="10sp"
                         app:autoSizeMaxTextSize="26sp"
                         android:textStyle="bold"
                         android:textColor="@color/text_primary" />
                 </LinearLayout>
                 <LinearLayout
-                    android:background="@drawable/bg_card_white"
-                    android:padding="16dp"
                     android:layout_width="0dp"
+                    android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:layout_margin="6dp"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical">
+                    android:orientation="vertical"
+                    android:padding="16dp"
+                    android:background="@drawable/bg_card_white">
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -124,29 +127,29 @@
                         android:id="@+id/tvKpiCritical"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:gravity="center"
                         android:layout_marginTop="6dp"
+                        android:gravity="center"
                         android:maxLines="1"
                         app:autoSizeTextType="uniform"
-                        app:autoSizeMinTextSize="12sp"
+                        app:autoSizeMinTextSize="10sp"
                         app:autoSizeMaxTextSize="26sp"
                         android:textStyle="bold"
                         android:textColor="@color/red" />
                 </LinearLayout>
             </LinearLayout>
-            <!-- Apa fungsi: kartu KPI 2x2, baris 2 | Cara kerja: sama seperti baris 1 -->
+            <!-- Apa fungsi: kartu KPI 2x2, baris 2 (Menipis, Nilai stok) | Cara kerja: sama seperti baris 1 -->
             <LinearLayout
-                android:orientation="horizontal"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content">
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
                 <LinearLayout
-                    android:background="@drawable/bg_card_white"
-                    android:padding="16dp"
                     android:layout_width="0dp"
+                    android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:layout_margin="6dp"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical">
+                    android:orientation="vertical"
+                    android:padding="16dp"
+                    android:background="@drawable/bg_card_white">
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -158,23 +161,23 @@
                         android:id="@+id/tvKpiLow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:gravity="center"
                         android:layout_marginTop="6dp"
+                        android:gravity="center"
                         android:maxLines="1"
                         app:autoSizeTextType="uniform"
-                        app:autoSizeMinTextSize="12sp"
+                        app:autoSizeMinTextSize="10sp"
                         app:autoSizeMaxTextSize="26sp"
                         android:textStyle="bold"
                         android:textColor="@color/amber_dark" />
                 </LinearLayout>
                 <LinearLayout
-                    android:background="@drawable/bg_card_white"
-                    android:padding="16dp"
                     android:layout_width="0dp"
+                    android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:layout_margin="6dp"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical">
+                    android:orientation="vertical"
+                    android:padding="16dp"
+                    android:background="@drawable/bg_card_white">
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -186,144 +189,148 @@
                         android:id="@+id/tvKpiValue"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:gravity="center"
                         android:layout_marginTop="6dp"
+                        android:gravity="center"
                         android:maxLines="1"
                         app:autoSizeTextType="uniform"
-                        app:autoSizeMinTextSize="12sp"
+                        app:autoSizeMinTextSize="10sp"
                         app:autoSizeMaxTextSize="26sp"
                         android:textStyle="bold"
                         android:textColor="@color/text_primary" />
                 </LinearLayout>
             </LinearLayout>
-            <!-- Apa fungsi: PANEL 1: Daftar stok | Cara kerja: pencarian, tombol tambah, tombol Masuk/Keluar, pilihan urutan, dan daftar produk -->
+            <!-- Apa fungsi: PANEL 1: Daftar stok | Cara kerja: pencarian, tombol tambah, tombol Masuk/Keluar, pilihan urutan, dan daftar produk di dalam satu kartu Bento 16dp -->
             <LinearLayout
                 android:id="@+id/layoutStockPanel"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
                 <LinearLayout
-                    android:background="@drawable/bg_card_white"
-                    android:padding="16dp"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_margin="6dp"
-                    android:orientation="vertical">
+                    android:orientation="vertical"
+                    android:padding="16dp"
+                    android:background="@drawable/bg_card_white">
+                    <!-- Apa fungsi: pencarian produk / SKU | Cara kerja: kolom isian + tombol Cari berdampingan -->
                     <LinearLayout
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content">
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical">
                         <EditText
                             android:id="@+id/etSearch"
                             style="@style/FieldInput"
                             android:layout_width="0dp"
+                            android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:layout_marginTop="0dp"
                             android:hint="Cari produk atau SKU..."
-                            android:inputType="text"
-                            android:layout_height="wrap_content" />
+                            android:inputType="text" />
                         <TextView
                             style="@style/ButtonGreen"
                             android:layout_width="wrap_content"
-                            android:minHeight="50dp"
+                            android:layout_height="wrap_content"
                             android:layout_marginStart="8dp"
+                            android:minHeight="50dp"
                             android:text="Cari"
-                            android:onClick="onSearchClick"
-                            android:layout_height="wrap_content" />
+                            android:onClick="onSearchClick" />
                     </LinearLayout>
+                    <!-- Apa fungsi: tombol tambah produk | Cara kerja: tombol hijau selebar kartu; memanggil onAddProductClick() -->
                     <TextView
                         style="@style/ButtonGreen"
-                        android:text="+ Produk"
-                        android:onClick="onAddProductClick"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content" />
+                        android:text="+ Produk"
+                        android:onClick="onAddProductClick" />
+                    <!-- Apa fungsi: tombol Barang Masuk / Barang Keluar | Cara kerja: dua tombol outline sama lebar; tag "Masuk" / "Keluar" dibaca onMoveOpenClick() -->
                     <LinearLayout
-                        android:orientation="horizontal"
-                        android:layout_marginTop="8dp"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content">
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="horizontal">
                         <TextView
                             style="@style/ButtonOutline"
-                            android:text="Barang Masuk"
-                            android:onClick="onMoveOpenClick"
                             android:layout_width="0dp"
+                            android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:layout_marginEnd="4dp"
+                            android:text="Barang Masuk"
                             android:tag="Masuk"
-                            android:layout_height="wrap_content" />
+                            android:onClick="onMoveOpenClick" />
                         <TextView
                             style="@style/ButtonOutline"
-                            android:text="Barang Keluar"
-                            android:onClick="onMoveOpenClick"
                             android:layout_width="0dp"
+                            android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:layout_marginStart="4dp"
+                            android:text="Barang Keluar"
                             android:tag="Keluar"
-                            android:layout_height="wrap_content" />
+                            android:onClick="onMoveOpenClick" />
                     </LinearLayout>
+                    <!-- Apa fungsi: chip urutan (Terbaru, Harga, Stok) | Cara kerja: tiga chip sama lebar; tag dibaca onSortClick() -->
                     <LinearLayout
-                        android:orientation="horizontal"
-                        android:layout_marginTop="12dp"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content">
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:orientation="horizontal">
                         <TextView
                             android:id="@+id/chipSortAll"
                             style="@style/Chip"
-                            android:text="Terbaru"
-                            android:tag="Normal"
-                            android:onClick="onSortClick"
-                            android:layout_marginEnd="4dp"
                             android:layout_width="0dp"
+                            android:layout_height="wrap_content"
                             android:layout_weight="1"
+                            android:layout_marginStart="0dp"
+                            android:layout_marginEnd="4dp"
                             android:paddingStart="6dp"
                             android:paddingEnd="6dp"
                             android:maxLines="1"
-                            android:layout_height="wrap_content" />
+                            android:text="Terbaru"
+                            android:tag="Normal"
+                            android:onClick="onSortClick" />
                         <TextView
                             android:id="@+id/chipSortPrice"
                             style="@style/Chip"
-                            android:text="Harga ↑"
-                            android:tag="Harga"
-                            android:onClick="onSortClick"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
                             android:layout_marginStart="4dp"
                             android:layout_marginEnd="4dp"
-                            android:layout_width="0dp"
-                            android:layout_weight="1"
                             android:paddingStart="6dp"
                             android:paddingEnd="6dp"
                             android:maxLines="1"
-                            android:layout_height="wrap_content" />
+                            android:text="Harga ↑"
+                            android:tag="Harga"
+                            android:onClick="onSortClick" />
                         <TextView
                             android:id="@+id/chipSortStock"
                             style="@style/Chip"
-                            android:text="Stok ↑"
-                            android:tag="Stok"
-                            android:onClick="onSortClick"
-                            android:layout_marginStart="4dp"
                             android:layout_width="0dp"
+                            android:layout_height="wrap_content"
                             android:layout_weight="1"
+                            android:layout_marginStart="4dp"
+                            android:layout_marginEnd="0dp"
                             android:paddingStart="6dp"
                             android:paddingEnd="6dp"
                             android:maxLines="1"
-                            android:layout_height="wrap_content" />
+                            android:text="Stok ↑"
+                            android:tag="Stok"
+                            android:onClick="onSortClick" />
                     </LinearLayout>
+                    <!-- Apa fungsi: daftar produk | Cara kerja: Java menambahkan satu baris item_stock_row untuk setiap produk -->
                     <LinearLayout
                         android:id="@+id/layoutProductList"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
                         android:layout_marginTop="14dp"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
                         android:orientation="vertical" />
-                    <TextView
-                        android:id="@+id/tvEmptyList"
+                    <!-- Apa fungsi: tampilan kosong daftar stok (belum ada barang / tidak ditemukan) | Cara kerja: include view_empty_state; diisi Java -->
+                    <include
+                        android:id="@+id/emptyList"
+                        layout="@layout/view_empty_state"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center"
-                        android:padding="20dp"
-                        android:textSize="14sp"
-                        android:textColor="@color/text_secondary"
-                        android:visibility="gone" />
+                        android:layout_height="wrap_content" />
                 </LinearLayout>
             </LinearLayout>
             <!-- Apa fungsi: PANEL 2: Log pergerakan | Cara kerja: disembunyikan sampai tombol "Log pergerakan" diketuk -->
@@ -331,79 +338,91 @@
                 android:id="@+id/layoutLogPanel"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:visibility="gone"
-                android:orientation="vertical">
+                android:orientation="vertical"
+                android:visibility="gone">
                 <LinearLayout
-                    android:background="@drawable/bg_card_white"
-                    android:padding="16dp"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_margin="6dp"
-                    android:orientation="vertical">
+                    android:orientation="vertical"
+                    android:padding="16dp"
+                    android:background="@drawable/bg_card_white">
+                    <!-- Apa fungsi: filter jenis log (Semua jenis, Masuk, Keluar) | Cara kerja: tiga chip sama lebar; tag dibaca onLogFilterClick() -->
                     <LinearLayout
-                        android:orientation="horizontal"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content">
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
                         <TextView
                             android:id="@+id/chipLogAll"
                             style="@style/Chip"
-                            android:text="Semua jenis"
-                            android:tag="Semua"
-                            android:onClick="onLogFilterClick"
-                            android:layout_marginEnd="4dp"
                             android:layout_width="0dp"
+                            android:layout_height="wrap_content"
                             android:layout_weight="1"
+                            android:layout_marginStart="0dp"
+                            android:layout_marginEnd="4dp"
                             android:paddingStart="6dp"
                             android:paddingEnd="6dp"
                             android:maxLines="1"
-                            android:layout_height="wrap_content" />
+                            android:text="Semua jenis"
+                            android:tag="Semua"
+                            android:onClick="onLogFilterClick" />
                         <TextView
                             android:id="@+id/chipLogMasuk"
                             style="@style/Chip"
-                            android:text="Masuk"
-                            android:tag="Masuk"
-                            android:onClick="onLogFilterClick"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
                             android:layout_marginStart="4dp"
                             android:layout_marginEnd="4dp"
-                            android:layout_width="0dp"
-                            android:layout_weight="1"
                             android:paddingStart="6dp"
                             android:paddingEnd="6dp"
                             android:maxLines="1"
-                            android:layout_height="wrap_content" />
+                            android:text="Masuk"
+                            android:tag="Masuk"
+                            android:onClick="onLogFilterClick" />
                         <TextView
                             android:id="@+id/chipLogKeluar"
                             style="@style/Chip"
-                            android:text="Keluar"
-                            android:tag="Keluar"
-                            android:onClick="onLogFilterClick"
-                            android:layout_marginStart="4dp"
                             android:layout_width="0dp"
+                            android:layout_height="wrap_content"
                             android:layout_weight="1"
+                            android:layout_marginStart="4dp"
+                            android:layout_marginEnd="0dp"
                             android:paddingStart="6dp"
                             android:paddingEnd="6dp"
                             android:maxLines="1"
-                            android:layout_height="wrap_content" />
+                            android:text="Keluar"
+                            android:tag="Keluar"
+                            android:onClick="onLogFilterClick" />
                     </LinearLayout>
+                    <!-- Apa fungsi: daftar catatan log | Cara kerja: Java menambahkan satu kartu item_log_row per catatan (terbaru di atas) -->
                     <LinearLayout
                         android:id="@+id/layoutLogList"
-                        android:layout_marginTop="14dp"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
                         android:orientation="vertical" />
+                    <!-- Apa fungsi: catatan kecil bila log yang cocok lebih banyak dari yang ditampilkan | Cara kerja: disembunyikan; Java mengisinya hanya bila perlu -->
                     <TextView
-                        android:id="@+id/tvEmptyLog"
+                        android:id="@+id/tvLogMore"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:gravity="center"
-                        android:padding="20dp"
-                        android:textSize="14sp"
+                        android:padding="10dp"
+                        android:textSize="12sp"
                         android:textColor="@color/text_secondary"
                         android:visibility="gone" />
+                    <!-- Apa fungsi: tampilan kosong log | Cara kerja: include view_empty_state; diisi Java -->
+                    <include
+                        android:id="@+id/emptyLog"
+                        layout="@layout/view_empty_state"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>
     </ScrollView>
+    <!-- Apa fungsi: tab bar bawah | Cara kerja: layout dipakai ulang lewat include -->
     <include
         layout="@layout/view_bottom_nav"
         android:layout_width="match_parent"

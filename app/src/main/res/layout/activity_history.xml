@@ -6,52 +6,50 @@
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_height="match_parent"
-    android:background="@drawable/bg_system_bars"
-    android:fitsSystemWindows="true"
     android:layout_width="match_parent"
-    android:orientation="vertical">
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@drawable/bg_system_bars"
+    android:fitsSystemWindows="true">
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
         android:background="@color/bg_screen">
+        <!-- Apa fungsi: wadah isi layar | Cara kerja: id layoutContent dipakai Java untuk animasi masuk bagian atas layar -->
         <LinearLayout
-            android:padding="10dp"
-            android:paddingBottom="24dp"
+            android:id="@+id/layoutContent"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:padding="10dp"
+            android:paddingBottom="24dp">
+            <!-- Apa fungsi: judul halaman | Cara kerja: satu TextView bergaya PageTitle di dalam baris horizontal -->
             <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
                 android:layout_marginStart="6dp"
                 android:layout_marginEnd="6dp"
                 android:layout_marginTop="8dp"
-                android:layout_marginBottom="12dp"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content">
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
+                android:layout_marginBottom="12dp">
+                <TextView
+                    style="@style/PageTitle"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical">
-                    <TextView
-                        style="@style/PageTitle"
-                        android:text="Riwayat"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content" />
-                </LinearLayout>
+                    android:text="Riwayat" />
             </LinearLayout>
+            <!-- Apa fungsi: kolom pencarian nomor nota | Cara kerja: EditText di kiri + tombol "Cari" di kanan, bingkai bersudut 12dp -->
             <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_margin="6dp"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
                 android:background="@drawable/bg_search"
                 android:paddingStart="18dp"
-                android:paddingEnd="6dp"
-                android:layout_height="52dp"
-                android:layout_margin="6dp"
-                android:layout_width="match_parent">
+                android:paddingEnd="6dp">
                 <EditText
                     android:id="@+id/etSearch"
                     android:layout_width="0dp"
@@ -68,76 +66,77 @@
                 <TextView
                     style="@style/ButtonGreen"
                     android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
                     android:minHeight="40dp"
-                    android:text="Cari"
-                    android:onClick="onSearchClick"
                     android:paddingStart="20dp"
                     android:paddingEnd="20dp"
-                    android:layout_height="wrap_content" />
+                    android:text="Cari"
+                    android:onClick="onSearchClick" />
             </LinearLayout>
             <!-- Apa fungsi: filter metode pembayaran | Cara kerja: empat chip sama lebar; tag = kode metode yang disimpan -->
             <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:layout_marginStart="6dp"
                 android:layout_marginEnd="6dp"
-                android:layout_marginTop="8dp"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content">
+                android:layout_marginTop="8dp">
                 <TextView
                     android:id="@+id/chipMethodAll"
                     style="@style/Chip"
-                    android:text="Semua"
-                    android:tag="Semua"
-                    android:onClick="onMethodClick"
-                    android:layout_marginEnd="4dp"
                     android:layout_width="0dp"
+                    android:layout_height="wrap_content"
                     android:layout_weight="1"
+                    android:layout_marginEnd="4dp"
                     android:paddingStart="6dp"
                     android:paddingEnd="6dp"
                     android:maxLines="1"
-                    android:layout_height="wrap_content" />
+                    android:text="Semua"
+                    android:tag="Semua"
+                    android:onClick="onMethodClick" />
                 <TextView
                     android:id="@+id/chipMethodCash"
                     style="@style/Chip"
-                    android:text="Tunai"
-                    android:tag="Cash"
-                    android:onClick="onMethodClick"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
                     android:layout_marginStart="4dp"
                     android:layout_marginEnd="4dp"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
                     android:paddingStart="6dp"
                     android:paddingEnd="6dp"
                     android:maxLines="1"
-                    android:layout_height="wrap_content" />
+                    android:text="Tunai"
+                    android:tag="Cash"
+                    android:onClick="onMethodClick" />
                 <TextView
                     android:id="@+id/chipMethodQris"
                     style="@style/Chip"
-                    android:text="QRIS"
-                    android:tag="QRIS"
-                    android:onClick="onMethodClick"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
                     android:layout_marginStart="4dp"
                     android:layout_marginEnd="4dp"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
                     android:paddingStart="6dp"
                     android:paddingEnd="6dp"
                     android:maxLines="1"
-                    android:layout_height="wrap_content" />
+                    android:text="QRIS"
+                    android:tag="QRIS"
+                    android:onClick="onMethodClick" />
                 <TextView
                     android:id="@+id/chipMethodTransfer"
                     style="@style/Chip"
-                    android:text="Transfer"
-                    android:tag="Transfer"
-                    android:onClick="onMethodClick"
-                    android:layout_marginStart="4dp"
                     android:layout_width="0dp"
+                    android:layout_height="wrap_content"
                     android:layout_weight="1"
+                    android:layout_marginStart="4dp"
                     android:paddingStart="6dp"
                     android:paddingEnd="6dp"
                     android:maxLines="1"
-                    android:layout_height="wrap_content" />
+                    android:text="Transfer"
+                    android:tag="Transfer"
+                    android:onClick="onMethodClick" />
             </LinearLayout>
+            <!-- Apa fungsi: baris ringkasan "X transaksi · RpTotal" | Cara kerja: teksnya diisi Java setiap filter berubah -->
             <TextView
                 android:id="@+id/tvHistorySummary"
                 android:layout_width="match_parent"
@@ -151,22 +150,31 @@
             <!-- Apa fungsi: daftar kartu nota | Cara kerja: Java menambahkan satu kartu untuk setiap transaksi (yang terbaru di paling atas) -->
             <LinearLayout
                 android:id="@+id/layoutHistory"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
                 android:layout_marginEnd="6dp"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
                 android:orientation="vertical" />
+            <!-- Apa fungsi: catatan kecil di bawah daftar bila nota yang cocok lebih banyak dari yang ditampilkan | Cara kerja: disembunyikan; Java mengisi dan menampilkannya hanya bila perlu -->
             <TextView
-                android:id="@+id/tvHistoryEmpty"
+                android:id="@+id/tvHistoryMore"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
                 android:gravity="center"
-                android:padding="24dp"
-                android:textSize="14sp"
+                android:padding="12dp"
+                android:textSize="12sp"
                 android:textColor="@color/text_secondary"
                 android:visibility="gone" />
+            <!-- Apa fungsi: tampilan kosong (belum ada transaksi / tidak ada yang cocok) | Cara kerja: include view_empty_state; diisi Java -->
+            <include
+                android:id="@+id/emptyHistory"
+                layout="@layout/view_empty_state"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
         </LinearLayout>
     </ScrollView>
+    <!-- Apa fungsi: tab bar bawah | Cara kerja: layout dipakai ulang lewat include -->
     <include
         layout="@layout/view_bottom_nav"
         android:layout_width="match_parent"

@@ -2,13 +2,13 @@
 <!--
   APA FUNGSI FILE INI : satu kartu produk pada tampilan Grid 2 kolom di tab Kasir.
   CARA KERJANYA       : Java (CashierActivity.fillCardSlot) membuat salinan layout ini untuk setiap produk lalu mengisi emoji/foto, pil stok, nama, dan harga.
+                        Kartu bersudut 16dp dengan padding seragam 8dp, dan kotak thumbnail di dalamnya bersudut 12dp, sehingga lengkungan keduanya sejajar (konsentris).
 -->
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:background="@drawable/bg_card_tap"
     android:padding="8dp"
-    android:paddingBottom="12dp"
     android:clickable="true"
     android:focusable="true"
     android:layout_width="match_parent"
@@ -46,6 +46,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
+        android:layout_marginStart="4dp"
+        android:layout_marginEnd="4dp"
         android:textSize="14sp"
         android:textStyle="bold"
         android:textColor="@color/text_primary"
@@ -57,7 +59,13 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:textSize="15sp"
+        android:layout_marginStart="4dp"
+        android:layout_marginEnd="4dp"
+        android:layout_marginBottom="4dp"
+        android:maxLines="1"
+        app:autoSizeTextType="uniform"
+        app:autoSizeMinTextSize="9sp"
+        app:autoSizeMaxTextSize="15sp"
         android:textStyle="bold"
         android:textColor="@color/emerald" />
 </LinearLayout>
