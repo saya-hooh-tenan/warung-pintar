@@ -1,4 +1,4 @@
-package com.example.warungpintar.util;
+package com.example.warungpintar;
 
 import com.example.warungpintar.data.DataStore;
 
@@ -602,7 +602,8 @@ public class ProductHelper {
         }
         for (int i = 0; i < username.length(); i++) {
             char c = username.charAt(i);
-            if (!Character.isLetterOrDigit(c) && c != '_') {
+            boolean ok = (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '-';
+            if (!ok) {
                 return false;
             }
         }

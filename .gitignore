@@ -1,15 +1,19 @@
-*.iml
-.gradle
-/local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
-.DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
+﻿# Android & Gradle
+.gradle/
+build/
+app/build/
 local.properties
+.idea/
+*.iml
+
+# Desktop Java compiled outputs
+desktop/out/
+desktop/jar_input/
+desktop/dist/
+*.jar
+*.class
+
+# OS & Firebase
+.DS_Store
+Thumbs.db
+.firebase/
