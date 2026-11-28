@@ -9,9 +9,8 @@ import android.widget.TextView;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.warungpintar.data.DataStore;
-import com.example.warungpintar.util.ProductHelper;
 import com.example.warungpintar.util.UiHelper;
-
+import com.example.warungpintar.util.ProductHelper;
 // === KONSTRUKSI: PACKAGE ===
 // APA FUNGSI : import dari package ".data" dan ".util" (lihat baris di atas).
 // CARA KERJA : DataStore = array transaksi, ProductHelper = format teks, UiHelper = popup struk + animasi.

@@ -1,16 +1,24 @@
 package com.example.warungpintar;
 
+import android.app.Activity;
+import android.net.Uri;
+import android.widget.Button;
+import android.widget.Toast;
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-
+import com.example.warungpintar.util.ProductHelper;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.warungpintar.data.DataStore;
-import com.example.warungpintar.util.ProductHelper;
 import com.example.warungpintar.util.TrendChartView;
 import com.example.warungpintar.util.UiHelper;
 
@@ -70,6 +78,7 @@ public class ReportActivity extends AppCompatActivity {
         btnQrisRemove = findViewById(R.id.btnQrisRemove);
         ivQrisPreview = findViewById(R.id.ivQrisPreview);
         layoutContent = findViewById(R.id.layoutContent);
+        addSyncCard();   // kartu Ekspor/Impor + Cloud ditambahkan lewat kode
         layoutProfitChart = findViewById(R.id.layoutProfitChart);
         layoutMethodChart = findViewById(R.id.layoutMethodChart);
 
@@ -345,6 +354,7 @@ public class ReportActivity extends AppCompatActivity {
                 UiHelper.showMessage(this, "QRIS toko berhasil disimpan.");
             }
         }
+        handleSyncResult(requestCode, resultCode, data);   // lanjutkan ke penanganan Ekspor/Impor
     }
 
     // ===============================================================
@@ -359,5 +369,99 @@ public class ReportActivity extends AppCompatActivity {
     // Dipanggil 4 tab di bawah (android:onClick="onTabClick")
     public void onTabClick(View view) {
         UiHelper.openTab(this, view.getTag().toString());
+    }
+
+    // ===============================================================
+    // SINKRONISASI DATA (Ekspor/Impor file .txt + Cloud Google Apps Script)
+    // ===============================================================
+    private static final int REQUEST_EXPORT = 3001;   // tanda pengenal jawaban "simpan file"
+    private static final int REQUEST_IMPORT = 3002;   // tanda pengenal jawaban "pilih file"
+    private TextView tvSync;   // teks "Terhubung ke Server" / "Mode Offline"
+
+    // APA FUNGSI : membuat tombol-tombol sinkronisasi dan menempelkannya di bawah isi Laporan.
+    // CARA KERJA : LinearLayout vertikal diisi Button + EditText lewat kode (tanpa XML baru), lalu addView().
+    private void addSyncCard() {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(32, 32, 32, 32);
+        card.setBackgroundResource(R.drawable.bg_card_white);
+        TextView title = new TextView(this);
+        title.setText("Sinkronisasi Data (Otomatis)");
+        title.setTextSize(16);
+        card.addView(title);
+        Button btnExport = new Button(this);
+        btnExport.setText("Ekspor Data");
+        btnExport.setOnClickListener(v -> {
+            Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType("text/plain");
+            i.putExtra(Intent.EXTRA_TITLE, "WarungPintar_" + DataStore.loggedInUser + "_backup.txt");
+            startActivityForResult(i, REQUEST_EXPORT);
+        });
+        card.addView(btnExport);
+        Button btnImport = new Button(this);
+        btnImport.setText("Impor Data");
+        btnImport.setOnClickListener(v -> {
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType("text/plain");
+            startActivityForResult(i, REQUEST_IMPORT);
+        });
+        card.addView(btnImport);
+        // Status koneksi otomatis (tanpa input URL): diperbarui oleh DataStore setiap sinkronisasi selesai
+        tvSync = new TextView(this);
+        tvSync.setText(DataStore.syncStatus);
+        card.addView(tvSync);
+        DataStore.onSyncDone = () -> { tvSync.setText(DataStore.syncStatus); showReport(); };
+        layoutContent.addView(card);
+    }
+
+    // APA FUNGSI : menerima hasil pilih/simpan file dari Android.
+    // CARA KERJA : EXPORT -> tulis teks ke Uri lewat OutputStream; IMPORT -> baca Uri dengan BufferedReader
+    //              lalu DataStore.importSyncText(); jika sukses, layar Laporan dimuat ulang.
+    private void handleSyncResult(int requestCode, int resultCode, Intent data) {
+        if (resultCode != Activity.RESULT_OK || data == null || data.getData() == null) { return; }
+        Uri uri = data.getData();
+        try {
+            if (requestCode == REQUEST_EXPORT) {
+                OutputStream out = getContentResolver().openOutputStream(uri);
+                out.write(DataStore.buildSyncText().getBytes("UTF-8"));
+                out.close();
+                Toast.makeText(this, "Data berhasil diekspor.", Toast.LENGTH_SHORT).show();
+            } else if (requestCode == REQUEST_IMPORT) {
+                InputStream in = getContentResolver().openInputStream(uri);
+                applyImport(readAll(in));
+            }
+        } catch (Exception e) {
+            Toast.makeText(this, "Gagal: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    // APA FUNGSI : membaca seluruh isi InputStream menjadi satu String (baris demi baris).
+    private String readAll(InputStream in) throws Exception {
+        BufferedReader reader = new BufferedReader(new InputStreamReader(in, "UTF-8"));
+        StringBuilder sb = new StringBuilder();
+        String line;
+        while ((line = reader.readLine()) != null) { sb.append(line).append("\n"); }
+        reader.close();
+        return sb.toString();
+    }
+
+    // APA FUNGSI : memasukkan teks sinkronisasi ke data toko lalu menyegarkan layar.
+    private void applyImport(String text) {
+        String error = DataStore.importSyncText(text);
+        if (error.isEmpty()) {
+            Toast.makeText(this, "Impor berhasil.", Toast.LENGTH_SHORT).show();
+            recreate();   // buka ulang layar Laporan supaya angka terbaru tampil
+        } else {
+            Toast.makeText(this, error, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    // Saat layar ditutup, lepas pendengar status agar tidak menyentuh layar yang sudah hilang
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        DataStore.onSyncDone = null;
     }
 }

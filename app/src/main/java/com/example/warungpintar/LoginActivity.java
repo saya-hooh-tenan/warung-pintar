@@ -9,9 +9,8 @@ import android.widget.TextView;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.warungpintar.data.DataStore;
-import com.example.warungpintar.util.ProductHelper;
 import com.example.warungpintar.util.UiHelper;
-
+import com.example.warungpintar.util.ProductHelper;
 // === KONSTRUKSI: PACKAGE ===
 // APA FUNGSI : file ini berada di package utama "com.example.warungpintar" (layar-layar aplikasi).
 // CARA KERJA : data ada di ".data" (DataStore) dan alat bantu ada di ".util" (ProductHelper, UiHelper).
@@ -143,7 +142,7 @@ public class LoginActivity extends AppCompatActivity {
         // APA FUNGSI : membaca isian pengguna.
         // CARA KERJA : getText().toString() mengambil teks; trim() membuang spasi di awal dan akhir.
         // === KONSTRUKSI: METHOD STRING ===
-        String username = etUsername.getText().toString().trim();
+        String username = etUsername.getText().toString().trim().toLowerCase();
         String password = etPassword.getText().toString().trim();
 
         // APA FUNGSI : berhenti jika ada kolom kosong.
@@ -154,24 +153,32 @@ public class LoginActivity extends AppCompatActivity {
             return;
         }
 
-        // APA FUNGSI : memeriksa username + password terhadap semua akun yang terdaftar.
-        // CARA KERJA : DataStore.checkPassword mencari akunnya (equalsIgnoreCase: "ADMIN" = "admin")
-        //              lalu membandingkan password dengan equals() (huruf besar/kecil berpengaruh).
-        if (DataStore.checkPassword(username, password)) {
-            DataStore.loginUser(username);   // simpan sesi + muat data akun ini
-            openCashier();
-        } else {
-            failedAttempts++;
-            showError("Username atau password salah. Percobaan ke-" + failedAttempts);
-            etPassword.setText("");
-        }
+        // APA FUNGSI : login lintas perangkat (Firebase dicek dulu di DataStore.authLogin).
+        // CARA KERJA : tombol dikunci + teks "Menghubungkan ke server..." selama menunggu; hasil datang lewat callback.
+        setBusy(true);
+        DataStore.authLogin(username, password, error -> {
+            setBusy(false);
+            if (error.isEmpty()) {
+                openCashier();
+            } else {
+                failedAttempts++;
+                showError(error);
+                etPassword.setText("");
+            }
+        });
+    }
+
+    // APA FUNGSI : mengunci/membuka tombol agar tidak terklik dua kali saat menunggu server.
+    private void setBusy(boolean busy) {
+        btnLoginAction.setEnabled(!busy);
+        if (busy) { showError("Menghubungkan ke server..."); }
     }
 
     // ===============================================================
     // BUAT AKUN BARU
     // ===============================================================
     private void registerAccount() {
-        String username = etUsername.getText().toString().trim();
+        String username = etUsername.getText().toString().trim().toLowerCase();
         String password = etPassword.getText().toString().trim();
         String confirm = etConfirmPassword.getText().toString().trim();
 
@@ -183,7 +190,7 @@ public class LoginActivity extends AppCompatActivity {
             return;
         }
         if (!ProductHelper.isValidUsername(username)) {
-            showError("Username 3-20 karakter: hanya huruf, angka, atau _");
+            showError("Username 3-20 karakter: huruf kecil, angka, _ atau -");
             return;
         }
         if (!ProductHelper.isValidPassword(password)) {
@@ -195,18 +202,13 @@ public class LoginActivity extends AppCompatActivity {
             return;
         }
 
-        // APA FUNGSI : mencegah username kembar.
-        // CARA KERJA : DataStore.usernameExists menelusuri SEMUA akun dengan perulangan dan
-        //              membandingkan nama memakai trim().equalsIgnoreCase(...).
-        if (DataStore.usernameExists(username)) {
-            showError("Username sudah digunakan, pilih nama lain");
-            return;
-        }
-
-        // Semua syarat terpenuhi: simpan akun, langsung masuk. Data akun baru dimulai dari 0.
-        DataStore.registerAccount(username, password);
-        DataStore.loginUser(username);
-        openCashier();
+        // APA FUNGSI : daftar akun baru. DataStore.authRegister menolak username yang sudah ada di HP ATAU di Firebase.
+        // CARA KERJA : sama seperti login: tombol dikunci sampai server menjawab.
+        setBusy(true);
+        DataStore.authRegister(username, password, error -> {
+            setBusy(false);
+            if (error.isEmpty()) { openCashier(); } else { showError(error); }
+        });
     }
 
     // Membuka tab Kasir dan menutup layar login (tombol Back tidak kembali ke login)

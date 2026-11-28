@@ -1,4 +1,4 @@
-package com.example.warungpintar;
+package com.example.warungpintar.util;
 
 import com.example.warungpintar.data.DataStore;
 
