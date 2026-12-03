@@ -6,6 +6,7 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import com.example.warungpintar.util.SyncManager;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.warungpintar.data.DataStore;
@@ -226,5 +227,20 @@ public class HistoryActivity extends AppCompatActivity implements View.OnClickLi
     // Dipanggil 4 tab di bawah (android:onClick="onTabClick")
     public void onTabClick(View view) {
         UiHelper.openTab(this, view.getTag().toString());
+    }
+
+    // APA FUNGSI : sinkron otomatis tiap 4 detik selama layar tampil; riwayat dari perangkat lain muncul sendiri.
+    @Override
+    protected void onResume() {
+        super.onResume();
+        SyncManager.setListeners(() -> showHistory(), null);
+        SyncManager.startPolling();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        SyncManager.stopPolling();
+        SyncManager.clearListeners();
     }
 }

@@ -2,14 +2,7 @@ package com.example.warungpintar.data;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.os.Handler;
-import android.os.Looper;
-import java.io.BufferedReader;
-import java.security.MessageDigest;
-import java.io.InputStreamReader;
-import java.io.OutputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
+import com.example.warungpintar.util.SyncManager;
 
 // === KONSTRUKSI: PACKAGE ===
 // APA FUNGSI : file ini berada di sub-package "data" (tempat penyimpanan data).
@@ -54,8 +47,6 @@ public class DataStore {
     // APA FUNGSI : nama file SharedPreferences, nama kunci global, dan pemisah data.
     // CARA KERJA : FIELD_REGEX / RECORD_REGEX adalah bentuk "regex" dari pemisah,
     //              karena String.split() menerima regex ( "|" harus ditulis "\\|" ).
-    // Alamat server Firebase (tertanam di kode, pengguna tidak perlu mengetik apa pun)
-    public static final String FIREBASE_BASE_URL = "https://warungpintar5-default-rtdb.asia-southeast1.firebasedatabase.app/";
     private static final String PREFS_NAME = "warungpintar_data";
     private static final String KEY_ACCOUNTS = "accounts";                // daftar akun: "user||password;;user2||password2"
     private static final String KEY_LOGGED_IN = "loggedInUsername";       // sesi masuk yang tersimpan di HP
@@ -306,9 +297,8 @@ public class DataStore {
         prefs = context.getApplicationContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
 
         String savedUser = prefs.getString(KEY_LOGGED_IN, "");
-        if (!savedUser.isEmpty() && findAccountIndex(savedUser) != -1) {
+        if (!savedUser.isEmpty() && !prefs.getString("auth_token", "").isEmpty()) {
             loggedInUser = savedUser;
-            currentPasswordHash = getStoredHash(savedUser);
             loadUserData();
         }
     }
@@ -358,41 +348,15 @@ public class DataStore {
         return findAccountIndex(username) != -1;
     }
 
-    // APA FUNGSI : memeriksa username + password saat login.
-    // CARA KERJA : cari akunnya, lalu bandingkan password dengan equals() (huruf besar/kecil berpengaruh).
-    public static boolean checkPassword(String username, String password) {
-        int index = findAccountIndex(username);
-        if (index == -1) {
-            return false;
-        }
-        return getStoredHash(username).equals(hashPassword(password));
-    }
 
-    // APA FUNGSI : menyimpan akun baru secara permanen.
-    // CARA KERJA : tambahkan "username||password" di belakang daftar akun lalu tulis ke SharedPreferences.
-    //              Akun baru mulai dengan data KOSONG karena kuncinya memakai nama pengguna sendiri.
-    public static void registerAccount(String username, String password) {
-        saveAccountHash(username.trim().toLowerCase(), hashPassword(password));
-    }
 
-    // APA FUNGSI : mulai sesi untuk satu akun (dipanggil setelah login / daftar berhasil).
-    // CARA KERJA : 1) kosongkan data akun sebelumnya di RAM, 2) catat nama pengguna (huruf kecil
-    //              supaya kunci selalu sama), 3) simpan "loggedInUsername" -> login otomatis di
-    //              pembukaan aplikasi berikutnya, 4) muat data akun ini dari penyimpanan.
-    public static void loginUser(String username) {
-        clearRuntimeData();
-        loggedInUser = username.trim().toLowerCase();
-        prefs.edit().putString(KEY_LOGGED_IN, loggedInUser).apply();
-        currentPasswordHash = getStoredHash(loggedInUser);
-        loadUserData();
-        cloudLogin();   // setelah login/daftar: samakan data dengan server
-    }
 
     // APA FUNGSI : keluar akun (tombol "Keluar Akun").
     // CARA KERJA : hapus "loggedInUsername" dari penyimpanan supaya tidak login otomatis lagi,
     //              lalu kosongkan data di RAM. Data permanen akun TIDAK dihapus.
     public static void logoutUser() {
         prefs.edit().remove(KEY_LOGGED_IN).apply();
+        SyncManager.signOut();   // beri tahu server + hapus token Bearer
         loggedInUser = "";
         clearRuntimeData();
     }
@@ -513,7 +477,7 @@ public class DataStore {
 
     // APA FUNGSI : menyimpan dua penghitung: SKU berikutnya dan nomor transaksi terakhir.
     private static void saveCounters() {
-        requestCloudUpload();   // data berubah -> kirim ke server (ditunda 1,5 detik)
+        if (!isBulk) { SyncManager.requestSync(); }   // data berubah -> sinkron (tarik dulu, baru kirim)
         prefs.edit().putString(keyFor("counters"), nextSku + FIELD_SEP + lastTrxNumber).apply();
     }
 
@@ -847,362 +811,52 @@ public class DataStore {
     }
 
     // ===============================================================
-    // SINKRONISASI ANDROID <-> WEB (format teks WARUNGPINTAR_SYNC_V1)
+    // BANTUAN UNTUK SyncManager (login server + sinkronisasi per-record)
     // ===============================================================
-    // Susunan teks (HARUS sama persis dengan web/js/dataStore.js):
-    //   WARUNGPINTAR_SYNC_V1
-    //   ===AUTH===          passwordHash (SHA-256, 64 karakter hex)
-    //   ===PRODUCTS===      nama||kategori||emoji||foto(selalu kosong)||sku||modal||jual||stok ;; ...
-    //   ===MOVEMENTS===     waktu||nama||jenis||jumlah||catatan ;; ...
-    //   ===TRANSACTIONS===  noTrx||nota||waktu||hari||bulan||nama||jumlah||omzet||laba||metode||dibayar ;; ...
-    //   ===COUNTERS===      nextSku||lastTrxNumber
-    // Foto & QRIS tidak ikut karena alamat gambar HP tidak bisa dibuka di perangkat lain.
+    private static boolean isBulk = false;   // true saat SyncManager menulis hasil gabungan (jangan memicu sinkron lagi)
 
-    // APA FUNGSI : mengubah seluruh data toko aktif menjadi satu teks sinkronisasi.
-    // CARA KERJA : tiap jenis data diulang dengan for, field digabung "||", baris digabung ";;".
-    public static String buildSyncText() {
-        StringBuilder t = new StringBuilder("WARUNGPINTAR_SYNC_V1\n===AUTH===\n" + currentPasswordHash + "\n===PRODUCTS===\n");
-        for (int i = 0; i < productCount; i++) {
-            if (i > 0) { t.append(RECORD_SEP); }
-            t.append(cleanText(productNames[i])).append(FIELD_SEP).append(cleanText(productCategories[i])).append(FIELD_SEP)
-                    .append(cleanText(productEmojis[i])).append(FIELD_SEP).append("").append(FIELD_SEP)
-                    .append(productSkus[i]).append(FIELD_SEP).append(costPrices[i]).append(FIELD_SEP)
-                    .append(sellPrices[i]).append(FIELD_SEP).append(stocks[i]);
-        }
-        t.append("\n===MOVEMENTS===\n");
-        for (int i = 0; i < movementCount; i++) {
-            if (i > 0) { t.append(RECORD_SEP); }
-            t.append(cleanText(moveTimes[i])).append(FIELD_SEP).append(cleanText(moveProductNames[i])).append(FIELD_SEP)
-                    .append(moveTypes[i]).append(FIELD_SEP).append(moveQuantities[i]).append(FIELD_SEP).append(cleanText(moveNotes[i]));
-        }
-        t.append("\n===TRANSACTIONS===\n");
-        for (int i = 0; i < transactionCount; i++) {
-            if (i > 0) { t.append(RECORD_SEP); }
-            t.append(trxNumbers[i]).append(FIELD_SEP).append(trxNotaIds[i]).append(FIELD_SEP).append(cleanText(trxDateTimes[i])).append(FIELD_SEP)
-                    .append(trxDayNumbers[i]).append(FIELD_SEP).append(trxMonthKeys[i]).append(FIELD_SEP).append(cleanText(trxProductNames[i])).append(FIELD_SEP)
-                    .append(trxQuantities[i]).append(FIELD_SEP).append(trxRevenues[i]).append(FIELD_SEP).append(trxProfits[i]).append(FIELD_SEP)
-                    .append(trxMethods[i]).append(FIELD_SEP).append(trxPaidAmounts[i]);
-        }
-        t.append("\n===COUNTERS===\n").append(nextSku).append(FIELD_SEP).append(lastTrxNumber).append("\n");
-        return t.toString();
-    }
+    // APA FUNGSI : membuka SharedPreferences yang sama untuk SyncManager (token & metadata sinkron).
+    public static SharedPreferences getPrefs() { return prefs; }
 
-    // APA FUNGSI : membaca teks sinkronisasi lalu MENGGANTI data toko aktif. Hasil "" = sukses, selain itu pesan error.
-    // CARA KERJA : 1) cek header, 2) pecah per baris dan simpan isi tiap bagian, 3) tulis ke SharedPreferences,
-    //              4) muat ulang ke array, 5) kembalikan foto produk lama (cocokkan nama dgn Linear Search).
-    public static String importSyncText(String text) {
-        if (prefs == null || loggedInUser.isEmpty()) { return "Belum login."; }
-        String[] lines = text.replace("\r", "").split("\n", -1);
-        if (lines.length == 0 || !lines[0].trim().equals("WARUNGPINTAR_SYNC_V1")) {
-            return "File bukan backup WarungPintar (header WARUNGPINTAR_SYNC_V1 tidak ada).";
-        }
-        String products = "", moves = "", trx = "", counters = "", section = "";
-        for (int i = 1; i < lines.length; i++) {
-            String line = lines[i].trim();
-            if (line.isEmpty()) { continue; }   // baris kosong dilewati agar data tidak tertimpa
-            if (line.startsWith("===")) { section = line; }
-            else if (section.equals("===PRODUCTS===")) { products = line; }
-            else if (section.equals("===MOVEMENTS===")) { moves = line; }
-            else if (section.equals("===TRANSACTIONS===")) { trx = line; }
-            else if (section.equals("===COUNTERS===")) { counters = line; }
-        }
-        String[] oldNames = new String[productCount];
-        String[] oldUris = new String[productCount];
-        for (int i = 0; i < productCount; i++) { oldNames[i] = productNames[i]; oldUris[i] = productImageUris[i]; }
-        prefs.edit().putString(keyFor("products"), products).putString(keyFor("movements"), moves)
-                .putString(keyFor("transactions"), trx).putString(keyFor("counters"), counters).apply();
-        String savedQris = qrisImageUri;
+    // APA FUNGSI : memulai sesi setelah login/daftar server berhasil: ingat nama, muat data lokal akun itu.
+    public static void startSession(String username) {
         clearRuntimeData();
-        loadUserData();
-        qrisImageUri = savedQris;
-        for (int i = 0; i < productCount; i++) {
-            for (int j = 0; j < oldNames.length; j++) {
-                if (oldNames[j].equals(productNames[i])) { productImageUris[i] = oldUris[j]; }
-            }
-        }
-        isImporting = true;
-        saveProducts();
-        isImporting = false;
-        return "";
-    }
-
-    // ===============================================================
-    // SINKRONISASI OTOMATIS KE FIREBASE REALTIME DATABASE
-    // ===============================================================
-    public static String syncStatus = "Mode Offline";   // teks status yang ditampilkan di layar Laporan
-    public static Runnable onSyncDone = null;            // dipanggil di thread utama setelah status berubah
-    private static int uploadTicket = 0;                 // nomor antrean upload (supaya upload beruntun digabung)
-    private static boolean isImporting = false;          // true saat import: jangan upload balik
-
-    // APA FUNGSI : membuat alamat data toko aktif: BASE + "/users/" + username + ".json".
-    // CARA KERJA : garis miring di ujung BASE dibuang; username dibersihkan (huruf/angka/_/- saja) karena kunci Firebase terbatas.
-    private static String cloudUrl() {
-        return cloudUrlFor(loggedInUser);
-    }
-
-    // Sama seperti cloudUrl() tetapi untuk username tertentu (dipakai saat cek akun sebelum login/daftar).
-    private static String cloudUrlFor(String user) {
-        String base = FIREBASE_BASE_URL;
-        if (base.endsWith("/")) { base = base.substring(0, base.length() - 1); }
-        String key = "";
-        for (int i = 0; i < user.length(); i++) {
-            char c = user.charAt(i);
-            boolean ok = (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '-';
-            key += ok ? c : '_';
-        }
-        return base + "/users/" + key + ".json";
-    }
-
-    // APA FUNGSI : mengubah status di thread utama lalu memberi tahu layar yang sedang tampil.
-    private static void postStatus(final String status) {
-        new Handler(Looper.getMainLooper()).post(() -> {
-            syncStatus = status;
-            if (onSyncDone != null) { onSyncDone.run(); }
-        });
-    }
-
-    // APA FUNGSI : teks -> string JSON ("..." dengan escape), karena Firebase hanya menerima JSON.
-    private static String jsonEscape(String text) {
-        StringBuilder sb = new StringBuilder("\"");
-        for (int i = 0; i < text.length(); i++) {
-            char c = text.charAt(i);
-            if (c == '\\') { sb.append("\\\\"); }
-            else if (c == '"') { sb.append("\\\""); }
-            else if (c == '\n') { sb.append("\\n"); }
-            else if (c == '\r') { sb.append("\\r"); }
-            else if (c == '\t') { sb.append("\\t"); }
-            else { sb.append(c); }
-        }
-        return sb.append("\"").toString();
-    }
-
-    // APA FUNGSI : string JSON dari Firebase -> teks asli (kebalikan jsonEscape, termasuk \\uXXXX).
-    private static String jsonUnescape(String raw) {
-        raw = raw.trim();
-        if (raw.length() < 2) { return ""; }
-        raw = raw.substring(1, raw.length() - 1);
-        StringBuilder sb = new StringBuilder();
-        int i = 0;
-        while (i < raw.length()) {
-            char c = raw.charAt(i);
-            if (c == '\\' && i + 1 < raw.length()) {
-                char n = raw.charAt(i + 1);
-                if (n == 'n') { sb.append('\n'); i += 2; }
-                else if (n == 'r') { sb.append('\r'); i += 2; }
-                else if (n == 't') { sb.append('\t'); i += 2; }
-                else if (n == 'u' && i + 5 < raw.length()) { sb.append((char) Integer.parseInt(raw.substring(i + 2, i + 6), 16)); i += 6; }
-                else { sb.append(n); i += 2; }
-            } else { sb.append(c); i++; }
-        }
-        return sb.toString();
-    }
-
-    // APA FUNGSI : mengunggah (PUT) seluruh data toko ke server.
-    // CARA KERJA : payload dibuat di thread utama, 1,5 detik kemudian (jika tidak ada simpan baru) Thread mengirim PUT.
-    public static void requestCloudUpload() {
-        if (isImporting || prefs == null || loggedInUser.isEmpty()) { return; }
-        final String payload = buildSyncText();
-        final String address = cloudUrl();
-        uploadTicket++;
-        final int myTicket = uploadTicket;
-        new Thread(() -> {
-            try {
-                Thread.sleep(1500);
-                if (myTicket != uploadTicket) { return; }   // ada simpan yang lebih baru, biar yang itu saja yang kirim
-                HttpURLConnection con = (HttpURLConnection) new URL(address).openConnection();
-                con.setRequestMethod("PUT");
-                con.setConnectTimeout(15000);
-                con.setReadTimeout(15000);
-                con.setDoOutput(true);
-                con.setRequestProperty("Content-Type", "application/json");
-                OutputStream out = con.getOutputStream();
-                out.write(jsonEscape(payload).getBytes("UTF-8"));
-                out.close();
-                postStatus(con.getResponseCode() == 200 ? "Terhubung ke Server" : "Mode Offline");
-            } catch (Exception e) {
-                postStatus("Mode Offline");
-            }
-        }).start();
-    }
-
-    // APA FUNGSI : dipanggil saat login/daftar. Ambil data server; kalau ada -> dipakai, kalau kosong -> unggah data HP.
-    // CARA KERJA : GET di Thread; hasil "null" artinya belum ada data. Impor dijalankan di thread utama lewat Handler.
-    public static void cloudLogin() {
-        if (loggedInUser.isEmpty()) { return; }
-        final String address = cloudUrl();
-        new Thread(() -> {
-            try {
-                HttpURLConnection con = (HttpURLConnection) new URL(address).openConnection();
-                con.setConnectTimeout(15000);
-                con.setReadTimeout(15000);
-                BufferedReader reader = new BufferedReader(new InputStreamReader(con.getInputStream(), "UTF-8"));
-                StringBuilder sb = new StringBuilder();
-                String line;
-                while ((line = reader.readLine()) != null) { sb.append(line); }
-                reader.close();
-                final String answer = sb.toString().trim();
-                new Handler(Looper.getMainLooper()).post(() -> {
-                    if (answer.equals("null") || answer.isEmpty()) {
-                        requestCloudUpload();            // server masih kosong: kirim data HP
-                    } else {
-                        importSyncText(jsonUnescape(answer));   // server berisi data: pakai itu
-                        syncStatus = "Terhubung ke Server";
-                        if (onSyncDone != null) { onSyncDone.run(); }
-                    }
-                });
-            } catch (Exception e) {
-                postStatus("Mode Offline");
-            }
-        }).start();
-    }
-
-    // ===============================================================
-    // AKUN LINTAS PERANGKAT: HASH SHA-256 + CEK FIREBASE
-    // ===============================================================
-    private static String currentPasswordHash = "";   // hash sandi akun aktif (ikut dikirim di bagian ===AUTH===)
-
-    // Pendengar hasil: error "" = berhasil, selain itu pesan untuk pengguna. Dipanggil di thread utama.
-    public interface AuthCallback {
-        void onResult(String error);
-    }
-
-    // APA FUNGSI : mengubah sandi menjadi 64 karakter hex huruf kecil (SHA-256).
-    // CARA KERJA : MessageDigest menghitung 32 byte; tiap byte ditulis 2 digit hex lewat perulangan.
-    public static String hashPassword(String password) {
-        try {
-            MessageDigest md = MessageDigest.getInstance("SHA-256");
-            byte[] bytes = md.digest(password.getBytes("UTF-8"));
-            StringBuilder hex = new StringBuilder();
-            for (int i = 0; i < bytes.length; i++) {
-                int v = bytes[i] & 0xff;
-                if (v < 16) { hex.append("0"); }
-                hex.append(Integer.toHexString(v));
-            }
-            return hex.toString();
-        } catch (Exception e) {
-            return "";
-        }
-    }
-
-    // APA FUNGSI : hash tersimpan untuk akun lokal. Akun lama (sandi polos) otomatis dihitung hash-nya.
-    private static String getStoredHash(String username) {
-        int index = findAccountIndex(username);
-        if (index == -1) { return ""; }
-        String stored = getAccountRecords()[index].split(FIELD_REGEX, -1)[1];
-        return stored.length() == 64 ? stored : hashPassword(stored);
-    }
-
-    // APA FUNGSI : menyimpan/memperbarui akun lokal (username||hash).
-    // CARA KERJA : salin semua akun ke teks baru; akun dengan nama sama diganti hash-nya, kalau tidak ada ditambahkan.
-    private static void saveAccountHash(String username, String hash) {
-        String[] records = getAccountRecords();
-        StringBuilder sb = new StringBuilder();
-        boolean replaced = false;
-        for (int i = 0; i < records.length; i++) {
-            String[] f = records[i].split(FIELD_REGEX, -1);
-            String line = records[i];
-            if (f.length >= 2 && f[0].trim().equalsIgnoreCase(username)) { line = username + FIELD_SEP + hash; replaced = true; }
-            if (sb.length() > 0) { sb.append(RECORD_SEP); }
-            sb.append(line);
-        }
-        if (!replaced) {
-            if (sb.length() > 0) { sb.append(RECORD_SEP); }
-            sb.append(username).append(FIELD_SEP).append(hash);
-        }
-        prefs.edit().putString(KEY_ACCOUNTS, sb.toString()).apply();
-    }
-
-    // APA FUNGSI : mengambil baris ===AUTH=== dari teks sinkronisasi ("" jika tidak ada).
-    private static String extractAuthHash(String text) {
-        String[] lines = text.replace("\r", "").split("\n", -1);
-        for (int i = 0; i < lines.length - 1; i++) {
-            if (lines[i].trim().equals("===AUTH===")) { return lines[i + 1].trim(); }
-        }
-        return "";
-    }
-
-    // APA FUNGSI : GET satu alamat Firebase; hasil "null" = belum ada. Melempar error jika offline.
-    private static String cloudGet(String address) throws Exception {
-        HttpURLConnection con = (HttpURLConnection) new URL(address).openConnection();
-        con.setConnectTimeout(15000);
-        con.setReadTimeout(15000);
-        BufferedReader reader = new BufferedReader(new InputStreamReader(con.getInputStream(), "UTF-8"));
-        StringBuilder sb = new StringBuilder();
-        String line;
-        while ((line = reader.readLine()) != null) { sb.append(line); }
-        reader.close();
-        return sb.toString().trim();
-    }
-
-    // APA FUNGSI : membuka sesi akun (tanpa sinkron otomatis) setelah login/daftar berhasil.
-    private static void openSession(String user, String hash) {
-        saveAccountHash(user, hash);
-        clearRuntimeData();
-        loggedInUser = user;
-        currentPasswordHash = hash;
-        prefs.edit().putString(KEY_LOGGED_IN, user).apply();
+        loggedInUser = username.trim().toLowerCase();
+        prefs.edit().putString(KEY_LOGGED_IN, loggedInUser).apply();
         loadUserData();
     }
 
-    // APA FUNGSI : LOGIN lintas perangkat. Firebase dicek lebih dulu, lalu data lokal.
-    // CARA KERJA : Thread mengambil data cloud; hasilnya diproses di thread utama (Handler):
-    //   cloud ada + hash cocok -> masuk & pakai data cloud | hash beda -> "Kata sandi salah."
-    //   cloud kosong/offline   -> cek akun lokal (hash cocok -> masuk) | tidak ada -> "Username tidak ditemukan."
-    public static void authLogin(String rawUser, String password, final AuthCallback callback) {
-        final String user = rawUser.trim().toLowerCase();
-        final String hash = hashPassword(password);
-        final String address = cloudUrlFor(user);
-        new Thread(() -> {
-            String answer = "null";
-            try { answer = cloudGet(address); } catch (Exception e) { answer = "null"; }   // offline = anggap tidak ada
-            final String cloudText = answer.equals("null") ? "" : jsonUnescape(answer);
-            new Handler(Looper.getMainLooper()).post(() -> {
-                String cloudHash = extractAuthHash(cloudText);
-                String error = "";
-                boolean useCloud = false;
-                if (!cloudHash.isEmpty()) {
-                    if (cloudHash.equals(hash)) { useCloud = true; } else { error = "Kata sandi salah."; }
-                } else if (findAccountIndex(user) == -1) {
-                    error = "Username tidak ditemukan.";
-                } else if (!getStoredHash(user).equals(hash)) {
-                    error = "Kata sandi salah.";
-                }
-                if (error.isEmpty()) {
-                    openSession(user, hash);
-                    if (useCloud) {
-                        importSyncText(cloudText);
-                        syncStatus = "Terhubung ke Server";
-                    } else {
-                        requestCloudUpload();   // data lokal dikirim ke server (jika online)
-                    }
-                }
-                callback.onResult(error);
-            });
-        }).start();
+    // APA FUNGSI : mulai menulis ulang seluruh array dari hasil gabungan server.
+    // CARA KERJA : semua penghitung dikembalikan ke 0 lalu diisi lewat bulkAdd...; saveCounters tidak memicu sinkron (isBulk).
+    public static void beginBulk() {
+        isBulk = true;
+        productCount = 0; movementCount = 0; transactionCount = 0;
     }
-
-    // APA FUNGSI : DAFTAR akun baru. Ditolak jika username sudah ada di HP ATAU di Firebase.
-    // CARA KERJA : cek lokal dulu; lalu GET Firebase. "null" = bebas -> simpan akun + hash lalu PUT data awal.
-    //              Jika server tidak terjangkau, pendaftaran DITOLAK agar tidak menimpa akun orang lain.
-    public static void authRegister(String rawUser, String password, final AuthCallback callback) {
-        final String user = rawUser.trim().toLowerCase();
-        final String hash = hashPassword(password);
-        final String taken = "Username sudah terdaftar! Silakan gunakan tab Masuk untuk login.";
-        if (findAccountIndex(user) != -1) { callback.onResult(taken); return; }
-        final String address = cloudUrlFor(user);
-        new Thread(() -> {
-            String answer = "";
-            String netError = "";
-            try { answer = cloudGet(address); } catch (Exception e) { netError = "Tidak dapat terhubung ke server. Periksa internet lalu coba lagi."; }
-            final String finalAnswer = answer;
-            final String finalNetError = netError;
-            new Handler(Looper.getMainLooper()).post(() -> {
-                if (!finalNetError.isEmpty()) { callback.onResult(finalNetError); return; }
-                if (!finalAnswer.equals("null")) { callback.onResult(taken); return; }
-                openSession(user, hash);
-                requestCloudUpload();   // PUT data awal + ===AUTH=== ke /users/<username>.json
-                callback.onResult("");
-            });
-        }).start();
+    public static void bulkAddProduct(String name, String category, String emoji, String imageUri, int sku, long cost, long sell, long stock) {
+        ensureProductCapacity();
+        productNames[productCount] = name; productCategories[productCount] = category; productEmojis[productCount] = emoji;
+        productImageUris[productCount] = imageUri; productSkus[productCount] = sku;
+        costPrices[productCount] = cost; sellPrices[productCount] = sell; stocks[productCount] = stock;
+        productCount++;
+    }
+    public static void bulkAddMovement(String time, String name, String type, long qty, String note) {
+        ensureMovementCapacity();
+        moveTimes[movementCount] = time; moveProductNames[movementCount] = name; moveTypes[movementCount] = type;
+        moveQuantities[movementCount] = qty; moveNotes[movementCount] = note;
+        movementCount++;
+    }
+    public static void bulkAddTransaction(int trxNo, String nota, String time, int day, int month, String name, long qty, long revenue, long profit, String method, long paid) {
+        ensureTransactionCapacity();
+        trxNumbers[transactionCount] = trxNo; trxNotaIds[transactionCount] = nota; trxDateTimes[transactionCount] = time;
+        trxDayNumbers[transactionCount] = day; trxMonthKeys[transactionCount] = month; trxProductNames[transactionCount] = name;
+        trxQuantities[transactionCount] = qty; trxRevenues[transactionCount] = revenue; trxProfits[transactionCount] = profit;
+        trxMethods[transactionCount] = method; trxPaidAmounts[transactionCount] = paid;
+        transactionCount++;
+    }
+    // APA FUNGSI : selesai menulis: set penghitung, simpan permanen, buka kembali pemicu sinkron.
+    public static void endBulk(int newNextSku, int newLastTrxNumber) {
+        nextSku = newNextSku; lastTrxNumber = newLastTrxNumber;
+        saveProducts(); saveMovements(); saveTransactions();
+        isBulk = false;
     }
 }

@@ -12,6 +12,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import com.example.warungpintar.util.SyncManager;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.warungpintar.data.DataStore;
@@ -305,7 +306,20 @@ public class CashierActivity extends AppCompatActivity implements View.OnClickLi
 
     // APA FUNGSI : memperbarui bilah hijau: "X item" di kiri dan "RpTotal >" di kanan.
     // CARA KERJA : helper menjumlahkan array keranjang; hasilnya ditulis ke dua TextView.
+    private int lastCartCount = 0;   // jumlah item sebelumnya (untuk animasi bilah & lencana)
     private void refreshCartBar() {
+        int count = ProductHelper.countCartItems();
+        if (count > lastCartCount) {
+            // lencana "X item" membesar sebentar (pop) setiap barang bertambah
+            tvCartBarItems.setScaleX(1.3f); tvCartBarItems.setScaleY(1.3f);
+            tvCartBarItems.animate().scaleX(1f).scaleY(1f).setDuration(260).setInterpolator(new android.view.animation.OvershootInterpolator(3f)).start();
+            if (lastCartCount == 0) {
+                // item pertama: bilah hijau meluncur naik dari bawah
+                layoutCartBar.setTranslationY(160f);
+                layoutCartBar.animate().translationY(0f).setDuration(320).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+            }
+        }
+        lastCartCount = count;
         tvCartBarItems.setText(ProductHelper.countCartItems() + " item");
         tvCartBarTotal.setText(ProductHelper.formatRupiah(ProductHelper.calculateCartTotal()) + "  \u203A");
     }
@@ -786,5 +800,22 @@ public class CashierActivity extends AppCompatActivity implements View.OnClickLi
     // Dipanggil 4 tab di bawah (android:onClick="onTabClick")
     public void onTabClick(View view) {
         UiHelper.openTab(this, view.getTag().toString());
+    }
+
+    // APA FUNGSI : saat layar tampil -> sinkron otomatis tiap 4 detik. Transaksi dari Web/HP lain muncul sendiri.
+    // CARA KERJA : SyncManager memanggil pendengar data (gambar ulang produk + keranjang) bila isi data berubah.
+    @Override
+    protected void onResume() {
+        super.onResume();
+        SyncManager.setListeners(() -> { showProducts(); refreshCartViews(); }, null);
+        SyncManager.startPolling();
+    }
+
+    // Saat layar ditutup, polling dihentikan (hemat baterai & data)
+    @Override
+    protected void onPause() {
+        super.onPause();
+        SyncManager.stopPolling();
+        SyncManager.clearListeners();
     }
 }

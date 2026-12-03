@@ -10,6 +10,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import com.example.warungpintar.util.SyncManager;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.warungpintar.data.DataStore;
@@ -959,5 +960,20 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
     // Dipanggil 4 tab di bawah (android:onClick="onTabClick")
     public void onTabClick(View view) {
         UiHelper.openTab(this, view.getTag().toString());
+    }
+
+    // APA FUNGSI : sinkron otomatis tiap 4 detik selama layar tampil; stok & log dari perangkat lain muncul sendiri.
+    @Override
+    protected void onResume() {
+        super.onResume();
+        SyncManager.setListeners(() -> { refreshKpis(); showProducts(); showLogs(); }, null);
+        SyncManager.startPolling();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        SyncManager.stopPolling();
+        SyncManager.clearListeners();
     }
 }

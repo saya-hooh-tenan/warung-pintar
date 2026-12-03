@@ -11,6 +11,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.example.warungpintar.data.DataStore;
 import com.example.warungpintar.util.UiHelper;
 import com.example.warungpintar.util.ProductHelper;
+import com.example.warungpintar.util.SyncManager;
 // === KONSTRUKSI: PACKAGE ===
 // APA FUNGSI : file ini berada di package utama "com.example.warungpintar" (layar-layar aplikasi).
 // CARA KERJA : data ada di ".data" (DataStore) dan alat bantu ada di ".util" (ProductHelper, UiHelper).
@@ -69,10 +70,7 @@ public class LoginActivity extends AppCompatActivity {
 
         // APA FUNGSI : pedagang baru (belum ada akun sama sekali di HP ini) langsung diarahkan ke "Buat Akun Baru".
         // CARA KERJA : DataStore.hasAnyAccount() false -> isRegisterMode = true sebelum tampilan digambar.
-        if (!DataStore.hasAnyAccount()) {
-            isRegisterMode = true;
-        }
-
+        
         updateMode();
 
         // APA FUNGSI : animasi pembuka layar login.
@@ -153,10 +151,10 @@ public class LoginActivity extends AppCompatActivity {
             return;
         }
 
-        // APA FUNGSI : login lintas perangkat (Firebase dicek dulu di DataStore.authLogin).
+        // APA FUNGSI : login ke server Better Auth (POST /api/auth/sign-in/username); token Bearer disimpan di SyncManager.
         // CARA KERJA : tombol dikunci + teks "Menghubungkan ke server..." selama menunggu; hasil datang lewat callback.
         setBusy(true);
-        DataStore.authLogin(username, password, error -> {
+        SyncManager.signIn(username, password, error -> {
             setBusy(false);
             if (error.isEmpty()) {
                 openCashier();
@@ -202,10 +200,10 @@ public class LoginActivity extends AppCompatActivity {
             return;
         }
 
-        // APA FUNGSI : daftar akun baru. DataStore.authRegister menolak username yang sudah ada di HP ATAU di Firebase.
+        // APA FUNGSI : daftar akun baru. server menolak username yang sudah terdaftar (POST /api/auth/sign-up/email).
         // CARA KERJA : sama seperti login: tombol dikunci sampai server menjawab.
         setBusy(true);
-        DataStore.authRegister(username, password, error -> {
+        SyncManager.signUp(username, password, error -> {
             setBusy(false);
             if (error.isEmpty()) { openCashier(); } else { showError(error); }
         });

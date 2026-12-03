@@ -7,7 +7,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!--  Apa fungsi: izin internet untuk Sinkronisasi Cloud | Cara kerja: tanpa baris ini HttpURLConnection gagal  -->
     <uses-permission android:name="android.permission.INTERNET"/>
-    <application android:allowBackup="true" android:icon="@mipmap/ic_launcher" android:label="@string/app_name" android:roundIcon="@mipmap/ic_launcher_round" android:supportsRtl="true" android:theme="@style/Theme.WarungPintar">
+    <application
+        android:usesCleartextTraffic="true" android:allowBackup="true" android:icon="@mipmap/ic_launcher" android:label="@string/app_name" android:roundIcon="@mipmap/ic_launcher_round" android:supportsRtl="true" android:theme="@style/Theme.WarungPintar">
         <!--   Apa fungsi: layar login / buat akun | Cara kerja: tema khusus Login membuat ikon status bar
                              berwarna putih (bagian atasnya hijau tua). adjustResize = isi layar menyesuaikan saat keyboard muncul.   -->
         <activity android:name=".LoginActivity" android:exported="true" android:screenOrientation="portrait" android:theme="@style/Theme.WarungPintar.Login" android:windowSoftInputMode="adjustResize">

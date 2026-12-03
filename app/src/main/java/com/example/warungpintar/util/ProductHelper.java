@@ -602,7 +602,7 @@ public class ProductHelper {
         }
         for (int i = 0; i < username.length(); i++) {
             char c = username.charAt(i);
-            boolean ok = (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '-';
+            boolean ok = (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '-' || c == '.';
             if (!ok) {
                 return false;
             }

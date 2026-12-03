@@ -20,6 +20,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.warungpintar.data.DataStore;
 import com.example.warungpintar.util.TrendChartView;
+import com.example.warungpintar.util.SyncManager;
 import com.example.warungpintar.util.UiHelper;
 
 // === KONSTRUKSI: PACKAGE ===
@@ -372,96 +373,92 @@ public class ReportActivity extends AppCompatActivity {
     }
 
     // ===============================================================
-    // SINKRONISASI DATA (Ekspor/Impor file .txt + Cloud Google Apps Script)
+    // SINKRONISASI & CADANGAN (lencana status, Sinkronkan Sekarang, Ekspor/Impor JSON)
     // ===============================================================
     private static final int REQUEST_EXPORT = 3001;   // tanda pengenal jawaban "simpan file"
     private static final int REQUEST_IMPORT = 3002;   // tanda pengenal jawaban "pilih file"
-    private TextView tvSync;   // teks "Terhubung ke Server" / "Mode Offline"
+    private TextView tvSync;                           // lencana: Tersinkron • Baru saja / Menyinkronkan... / Mode Offline
 
-    // APA FUNGSI : membuat tombol-tombol sinkronisasi dan menempelkannya di bawah isi Laporan.
-    // CARA KERJA : LinearLayout vertikal diisi Button + EditText lewat kode (tanpa XML baru), lalu addView().
+    // APA FUNGSI : membuat kartu sinkronisasi di bawah isi Laporan.
+    // CARA KERJA : LinearLayout vertikal berisi lencana status + tombol; dibuat lewat kode agar XML tidak perlu diubah.
     private void addSyncCard() {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(32, 32, 32, 32);
         card.setBackgroundResource(R.drawable.bg_card_white);
         TextView title = new TextView(this);
-        title.setText("Sinkronisasi Data (Otomatis)");
+        title.setText("Sinkronisasi & Akun");
         title.setTextSize(16);
         card.addView(title);
+        tvSync = new TextView(this);
+        tvSync.setText(SyncManager.statusText());
+        card.addView(tvSync);
+        Button btnNow = new Button(this);
+        btnNow.setText("Sinkronkan Sekarang");
+        btnNow.setOnClickListener(v -> SyncManager.requestSync());
+        card.addView(btnNow);
         Button btnExport = new Button(this);
-        btnExport.setText("Ekspor Data");
+        btnExport.setText("Ekspor Data (JSON)");
         btnExport.setOnClickListener(v -> {
             Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
             i.addCategory(Intent.CATEGORY_OPENABLE);
-            i.setType("text/plain");
-            i.putExtra(Intent.EXTRA_TITLE, "WarungPintar_" + DataStore.loggedInUser + "_backup.txt");
+            i.setType("application/json");
+            i.putExtra(Intent.EXTRA_TITLE, "WarungPintar_" + DataStore.loggedInUser + "_backup.json");
             startActivityForResult(i, REQUEST_EXPORT);
         });
         card.addView(btnExport);
         Button btnImport = new Button(this);
-        btnImport.setText("Impor Data");
+        btnImport.setText("Impor Data (JSON)");
         btnImport.setOnClickListener(v -> {
             Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
             i.addCategory(Intent.CATEGORY_OPENABLE);
-            i.setType("text/plain");
+            i.setType("*/*");
             startActivityForResult(i, REQUEST_IMPORT);
         });
         card.addView(btnImport);
-        // Status koneksi otomatis (tanpa input URL): diperbarui oleh DataStore setiap sinkronisasi selesai
-        tvSync = new TextView(this);
-        tvSync.setText(DataStore.syncStatus);
-        card.addView(tvSync);
-        DataStore.onSyncDone = () -> { tvSync.setText(DataStore.syncStatus); showReport(); };
         layoutContent.addView(card);
     }
 
     // APA FUNGSI : menerima hasil pilih/simpan file dari Android.
-    // CARA KERJA : EXPORT -> tulis teks ke Uri lewat OutputStream; IMPORT -> baca Uri dengan BufferedReader
-    //              lalu DataStore.importSyncText(); jika sukses, layar Laporan dimuat ulang.
+    // CARA KERJA : EXPORT -> tulis JSON ke Uri lewat OutputStream; IMPORT -> baca Uri dengan BufferedReader lalu
+    //              SyncManager.importJson() (digabung, tidak menimpa); layar Laporan lalu digambar ulang.
     private void handleSyncResult(int requestCode, int resultCode, Intent data) {
         if (resultCode != Activity.RESULT_OK || data == null || data.getData() == null) { return; }
         Uri uri = data.getData();
         try {
             if (requestCode == REQUEST_EXPORT) {
                 OutputStream out = getContentResolver().openOutputStream(uri);
-                out.write(DataStore.buildSyncText().getBytes("UTF-8"));
+                out.write(SyncManager.exportJson().getBytes("UTF-8"));
                 out.close();
                 Toast.makeText(this, "Data berhasil diekspor.", Toast.LENGTH_SHORT).show();
             } else if (requestCode == REQUEST_IMPORT) {
-                InputStream in = getContentResolver().openInputStream(uri);
-                applyImport(readAll(in));
+                BufferedReader reader = new BufferedReader(new InputStreamReader(getContentResolver().openInputStream(uri), "UTF-8"));
+                StringBuilder sb = new StringBuilder();
+                String line;
+                while ((line = reader.readLine()) != null) { sb.append(line).append("\n"); }
+                reader.close();
+                String error = SyncManager.importJson(sb.toString());
+                Toast.makeText(this, error.isEmpty() ? "Impor berhasil (digabung dengan data yang ada)." : error, Toast.LENGTH_LONG).show();
+                if (error.isEmpty()) { showReport(); }
             }
         } catch (Exception e) {
             Toast.makeText(this, "Gagal: " + e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
-    // APA FUNGSI : membaca seluruh isi InputStream menjadi satu String (baris demi baris).
-    private String readAll(InputStream in) throws Exception {
-        BufferedReader reader = new BufferedReader(new InputStreamReader(in, "UTF-8"));
-        StringBuilder sb = new StringBuilder();
-        String line;
-        while ((line = reader.readLine()) != null) { sb.append(line).append("\n"); }
-        reader.close();
-        return sb.toString();
-    }
-
-    // APA FUNGSI : memasukkan teks sinkronisasi ke data toko lalu menyegarkan layar.
-    private void applyImport(String text) {
-        String error = DataStore.importSyncText(text);
-        if (error.isEmpty()) {
-            Toast.makeText(this, "Impor berhasil.", Toast.LENGTH_SHORT).show();
-            recreate();   // buka ulang layar Laporan supaya angka terbaru tampil
-        } else {
-            Toast.makeText(this, error, Toast.LENGTH_LONG).show();
-        }
-    }
-
-    // Saat layar ditutup, lepas pendengar status agar tidak menyentuh layar yang sudah hilang
+    // APA FUNGSI : saat layar tampil -> sinkron otomatis tiap 4 detik; data dari perangkat lain muncul sendiri.
     @Override
-    protected void onDestroy() {
-        super.onDestroy();
-        DataStore.onSyncDone = null;
+    protected void onResume() {
+        super.onResume();
+        SyncManager.setListeners(() -> showReport(), () -> { if (tvSync != null) { tvSync.setText(SyncManager.statusText()); } });
+        SyncManager.startPolling();
+    }
+
+    // Saat layar tertutup, polling dihentikan (hemat baterai & data)
+    @Override
+    protected void onPause() {
+        super.onPause();
+        SyncManager.stopPolling();
+        SyncManager.clearListeners();
     }
 }

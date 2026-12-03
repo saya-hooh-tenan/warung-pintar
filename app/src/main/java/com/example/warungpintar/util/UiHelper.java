@@ -79,7 +79,7 @@ public class UiHelper {
         public boolean onTouch(View view, MotionEvent event) {
             int action = event.getActionMasked();
             if (action == MotionEvent.ACTION_DOWN) {
-                view.animate().scaleX(0.96f).scaleY(0.96f)
+                view.animate().scaleX(0.95f).scaleY(0.95f)
                         .setDuration(80).setStartDelay(0)
                         .setInterpolator(new DecelerateInterpolator())
                         .start();
@@ -347,9 +347,9 @@ public class UiHelper {
         }
 
         current.startActivity(intent);
-        current.overridePendingTransition(0, 0);   // 0, 0 = tanpa animasi geser = pindah tab instan
+        current.overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);   // pindah tab dengan fade halus
         current.finish();                          // tutup tab lama (data tetap aman di DataStore)
-        current.overridePendingTransition(0, 0);
+        current.overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
     }
 
     // APA FUNGSI : tombol "Keluar Akun".
