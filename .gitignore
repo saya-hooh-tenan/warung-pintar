@@ -1,4 +1,13 @@
-﻿# Android & Gradle
+﻿# Secrets & Environment (Wajib Aman)
+.env
+server/.env
+
+# Node.js & Backend
+node_modules/
+server/node_modules/
+server/dist/
+
+# Android & Gradle
 .gradle/
 build/
 app/build/
