@@ -1,286 +1,230 @@
 /* ===================================================================
-   dataStore.js  (cermin DataStore.java)
-   APA FUNGSI : menyimpan semua data toko di array paralel 1D, menyimpan permanen ke
-                localStorage per akun, dan mengubah data <-> teks WARUNGPINTAR_SYNC_V1.
-   CARA KERJA : tiap jenis data = beberapa array sejajar (indeks sama = satu baris data).
+   dataStore.js (cermin DataStore.java + SyncManager.java)
+   APA FUNGSI : menyimpan data toko di localStorage, dan menyinkronkannya ke server
+                dengan penggabungan per-record (tidak pernah menimpa seluruh data).
+   CARA KERJA : produk (id = nama ternormalisasi), log stok (id = isi catatan), transaksi
+                (id = nota|produk). Stok TIDAK disimpan langsung: stok = baseStock + total delta log
+                setelah baseAt. Dengan begitu penjualan di dua perangkat saling menjumlah, tidak saling hapus.
    =================================================================== */
+var store = null, currentUser = "";
+var onDataChanged = function () { };   /* diisi app.js: dipanggil bila data berubah karena sinkronisasi */
 
-/* Alamat server Firebase (tertanam di kode, pengguna tidak perlu mengetik apa pun) */
-const FIREBASE_BASE_URL = "https://warungpintar5-default-rtdb.asia-southeast1.firebasedatabase.app/";
-
-/* ----- Data global: produk, log stok, transaksi, keranjang ----- */
-var loggedInUser = "";
-var productNames = [], productCategories = [], productEmojis = [], productImages = [];
-var productSkus = [], costPrices = [], sellPrices = [], stocks = [];
-var nextSku = 1001, lastTrxNumber = 0;
-var moveTimes = [], moveProductNames = [], moveTypes = [], moveQuantities = [], moveNotes = [];
-var trxNumbers = [], trxNotaIds = [], trxDateTimes = [], trxDayNumbers = [], trxMonthKeys = [];
-var trxProductNames = [], trxQuantities = [], trxRevenues = [], trxProfits = [], trxMethods = [], trxPaidAmounts = [];
-var qrisImage = "";
-var currentPasswordHash = "";
-var syncStatus = "Mode Offline", syncPaused = false, pushTimer = null;
-var cartNames = [], cartQuantities = [];
-
-/* ----- Baca/tulis localStorage dengan awalan nama akun (isolasi data per user) ----- */
-function readKey(name, defaultValue) {
-    try {
-        var v = localStorage.getItem("wp_user_" + loggedInUser + "_" + name);
-        return v === null ? defaultValue : JSON.parse(v);
-    } catch (e) { return defaultValue; }
+/* ----- Struktur kosong & memuat/menyimpan per akun ----- */
+function emptyStore() {
+    return { v: 2, products: [], movements: [], transactions: [], counters: { nextSku: 1001 }, images: {}, qris: "" };
 }
-function writeKey(name, value) {
-    try { localStorage.setItem("wp_user_" + loggedInUser + "_" + name, JSON.stringify(value)); }
-    catch (e) { alert("Penyimpanan penuh, data tidak tersimpan."); }
+function loadStore(user) {
+    currentUser = user;
+    try { store = JSON.parse(localStorage.getItem("wp2_" + user)); } catch (e) { store = null; }
+    if (!store || store.v !== 2) { store = emptyStore(); }
 }
-
-/* ----- Membersihkan teks: "|" dan ";" dan enter diganti spasi (sama dengan cleanText Android) ----- */
-function cleanText(text) {
-    if (text === null || text === undefined) { return ""; }
-    return String(text).replace(/\|/g, " ").replace(/;/g, " ").replace(/\n/g, " ").replace(/\r/g, " ");
+function saveStore() {
+    try { localStorage.setItem("wp2_" + currentUser, JSON.stringify(store)); }
+    catch (e) { showToast("Penyimpanan penuh, data tidak tersimpan."); }
 }
+/* Dipanggil setiap data berubah: simpan lokal lalu langsung sinkron (pull dulu, baru push) */
+function touch() { saveStore(); requestSync(); }
 
-/* ----- Serialisasi: array -> teks. Field dipisah "||", baris dipisah ";;" (foto selalu kosong) ----- */
-function serializeProducts() {
-    var t = "", i;
-    for (i = 0; i < productNames.length; i++) {
-        if (i > 0) { t += ";;"; }
-        t += cleanText(productNames[i]) + "||" + cleanText(productCategories[i]) + "||" + cleanText(productEmojis[i]) + "||" + "" + "||" +
-             productSkus[i] + "||" + costPrices[i] + "||" + sellPrices[i] + "||" + stocks[i];
+/* ----- Identitas record (HARUS sama dengan Android: lihat SyncManager.java) ----- */
+function keyOf(name) { return name.trim().toLowerCase().replace(/\s+/g, " "); }
+function movementId(m) { return m.time + "|" + m.pid + "|" + m.type + "|" + m.qty + "|" + m.note; }
+/* id transaksi = nota|produk|jumlah|metode (dua perangkat yang kebetulan membuat nota bernomor sama tidak saling hapus) */
+function trxId(notaId, pid, qty, method) { return notaId + "|" + pid + "|" + qty + "|" + method; }
+
+/* ----- Stok = baseStock + delta log setelah baseAt (Linear Search lewat loop) ----- */
+function stockOf(p) {
+    var s = p.baseStock, i;
+    for (i = 0; i < store.movements.length; i++) {
+        if (store.movements[i].pid == p.id && store.movements[i].ts > p.baseAt) { s += store.movements[i].delta; }
     }
-    return t;
+    return s;
 }
-function serializeMovements() {
-    var t = "", i;
-    for (i = 0; i < moveTimes.length; i++) {
-        if (i > 0) { t += ";;"; }
-        t += cleanText(moveTimes[i]) + "||" + cleanText(moveProductNames[i]) + "||" + moveTypes[i] + "||" + moveQuantities[i] + "||" + cleanText(moveNotes[i]);
-    }
-    return t;
+function activeProducts() {
+    var out = [], i;
+    for (i = 0; i < store.products.length; i++) { if (!store.products[i].deleted) { out.push(store.products[i]); } }
+    return out;
 }
-function serializeTransactions() {
-    var t = "", i;
-    for (i = 0; i < trxNotaIds.length; i++) {
-        if (i > 0) { t += ";;"; }
-        t += trxNumbers[i] + "||" + trxNotaIds[i] + "||" + cleanText(trxDateTimes[i]) + "||" + trxDayNumbers[i] + "||" + trxMonthKeys[i] + "||" +
-             cleanText(trxProductNames[i]) + "||" + trxQuantities[i] + "||" + trxRevenues[i] + "||" + trxProfits[i] + "||" + trxMethods[i] + "||" + trxPaidAmounts[i];
-    }
-    return t;
+function findProductById(id) {
+    var i;
+    for (i = 0; i < store.products.length; i++) { if (store.products[i].id == id) { return store.products[i]; } }
+    return null;
 }
 
-/* ----- Parsing: teks -> array (split ";;" lalu split "||", loop for) ----- */
-function toNumber(text) { var n = Number(text); return isNaN(n) ? 0 : n; }
-function parseProducts(text) {
-    var r, f, i;
-    if (text === "") { return; }
-    r = text.split(";;");
-    for (i = 0; i < r.length; i++) {
-        f = r[i].split("||");
-        if (f.length >= 8) {
-            productNames.push(f[0]); productCategories.push(f[1]); productEmojis.push(f[2]); productImages.push("");
-            productSkus.push(toNumber(f[4])); costPrices.push(toNumber(f[5])); sellPrices.push(toNumber(f[6])); stocks.push(toNumber(f[7]));
-        }
-    }
-}
-function parseMovements(text) {
-    var r, f, i;
-    if (text === "") { return; }
-    r = text.split(";;");
-    for (i = 0; i < r.length; i++) {
-        f = r[i].split("||");
-        if (f.length >= 5) {
-            moveTimes.push(f[0]); moveProductNames.push(f[1]); moveTypes.push(f[2]); moveQuantities.push(toNumber(f[3])); moveNotes.push(f[4]);
-        }
-    }
-}
-function parseTransactions(text) {
-    var r, f, i;
-    if (text === "") { return; }
-    r = text.split(";;");
-    for (i = 0; i < r.length; i++) {
-        f = r[i].split("||");
-        if (f.length >= 11) {
-            trxNumbers.push(toNumber(f[0])); trxNotaIds.push(f[1]); trxDateTimes.push(f[2]); trxDayNumbers.push(toNumber(f[3]));
-            trxMonthKeys.push(toNumber(f[4])); trxProductNames.push(f[5]); trxQuantities.push(toNumber(f[6])); trxRevenues.push(toNumber(f[7]));
-            trxProfits.push(toNumber(f[8])); trxMethods.push(f[9]); trxPaidAmounts.push(toNumber(f[10]));
-        }
-    }
-}
-
-/* ----- Simpan: tiap jenis data ditulis sebagai teks format sinkronisasi ----- */
-function saveAll() {
-    writeKey("products", serializeProducts());
-    writeKey("images", productImages);
-    writeKey("movements", serializeMovements());
-    writeKey("transactions", serializeTransactions());
-    writeKey("counters", nextSku + "||" + lastTrxNumber);
-    writeKey("qris", qrisImage);
-    if (!syncPaused) { cloudPushLater(); }   /* data berubah -> kirim ke server */
-}
-
-/* ----- Muat: kosongkan semua array lalu isi dari localStorage ----- */
-function loadUserData() {
-    productNames = []; productCategories = []; productEmojis = []; productImages = []; productSkus = []; costPrices = []; sellPrices = []; stocks = [];
-    moveTimes = []; moveProductNames = []; moveTypes = []; moveQuantities = []; moveNotes = [];
-    trxNumbers = []; trxNotaIds = []; trxDateTimes = []; trxDayNumbers = []; trxMonthKeys = [];
-    trxProductNames = []; trxQuantities = []; trxRevenues = []; trxProfits = []; trxMethods = []; trxPaidAmounts = [];
-    cartNames = []; cartQuantities = [];
-    parseProducts(readKey("products", ""));
-    var imgs = readKey("images", []), i;
-    for (i = 0; i < productImages.length; i++) { productImages[i] = imgs[i] || ""; }
-    parseMovements(readKey("movements", ""));
-    parseTransactions(readKey("transactions", ""));
-    var c = String(readKey("counters", "1001||0")).split("||");
-    nextSku = toNumber(c[0]) || 1001; lastTrxNumber = toNumber(c[1]);
-    qrisImage = readKey("qris", "");
-}
-
-/* ----- Akun lokal: "wp_users" berisi {u: username, p: hash SHA-256} ----- */
-function getAccounts() { return JSON.parse(localStorage.getItem("wp_users") || "[]"); }
-function findAccountIndex(username) {
-    var us = getAccounts(), i;
-    for (i = 0; i < us.length; i++) { if (us[i].u.toLowerCase() == username.toLowerCase()) { return i; } }
-    return -1;
-}
-/* Hash tersimpan; akun lama (sandi polos, bukan 64 hex) otomatis dihitung hash-nya */
-function getStoredHash(username) {
-    var i = findAccountIndex(username), p;
-    if (i < 0) { return ""; }
-    p = getAccounts()[i].p;
-    return /^[0-9a-f]{64}$/.test(p) ? p : sha256Hex(p);
-}
-/* Simpan/perbarui akun lokal (loop: ganti jika nama sama, kalau tidak tambah) */
-function saveAccountHash(username, hash) {
-    var us = getAccounts(), i = findAccountIndex(username);
-    if (i >= 0) { us[i].p = hash; } else { us.push({ u: username, p: hash }); }
-    localStorage.setItem("wp_users", JSON.stringify(us));
-}
-/* Ambil baris setelah ===AUTH=== dari teks sinkronisasi ("" jika tidak ada) */
-function extractAuthHash(text) {
-    var lines = String(text).replace(/\r/g, "").split("\n"), i;
-    for (i = 0; i < lines.length - 1; i++) { if (lines[i].trim() == "===AUTH===") { return lines[i + 1].trim(); } }
+/* ----- Perubahan data (setiap fungsi memanggil touch() = simpan + sinkron) ----- */
+/* Tambah produk. Jika nama pernah dihapus, record lama dihidupkan kembali. Return pesan error atau "". */
+function addProduct(f) {
+    var now = Date.now(), id = keyOf(f.name), old = findProductById(id);
+    if (old && !old.deleted) { return "Produk dengan nama itu sudah ada."; }
+    var p = old || { id: id, sku: store.counters.nextSku++ };
+    p.name = f.name; p.category = f.category; p.emoji = f.emoji; p.cost = f.cost; p.sell = f.sell;
+    p.baseStock = f.stock; p.baseAt = now; p.updatedAt = now; p.deleted = false;
+    if (!old) { store.products.push(p); }
+    store.images[id] = f.image || "";
+    touch();
     return "";
 }
+/* Ubah produk. Nama berubah = produk lama dihapus (tombstone) + produk baru dengan stok yang sama. */
+function editProduct(p, f) {
+    var now = Date.now(), cur = stockOf(p);
+    if (keyOf(f.name) != p.id) {
+        var img = store.images[p.id];
+        removeProductQuiet(p);
+        f.image = f.image || img;
+        return addProduct(f);
+    }
+    p.name = f.name; p.category = f.category; p.emoji = f.emoji; p.cost = f.cost; p.sell = f.sell;
+    if (f.stock !== cur) { p.baseStock = f.stock; p.baseAt = now; }
+    p.updatedAt = now;
+    store.images[p.id] = f.image || "";
+    touch();
+    return "";
+}
+function removeProductQuiet(p) { p.deleted = true; p.updatedAt = Date.now(); delete store.images[p.id]; }
+function removeProduct(p) { removeProductQuiet(p); touch(); }
 
-/* ===== SINKRONISASI: susunan teks HARUS sama dengan DataStore.java =====
-   WARUNGPINTAR_SYNC_V1 / ===PRODUCTS=== / ===MOVEMENTS=== / ===TRANSACTIONS=== / ===COUNTERS=== */
-function buildSyncText() {
-    return "WARUNGPINTAR_SYNC_V1\n===AUTH===\n" + currentPasswordHash + "\n===PRODUCTS===\n" + serializeProducts() + "\n===MOVEMENTS===\n" + serializeMovements() +
-           "\n===TRANSACTIONS===\n" + serializeTransactions() + "\n===COUNTERS===\n" + nextSku + "||" + lastTrxNumber + "\n";
+/* Catatan pergerakan stok (Masuk/Keluar) */
+function makeMovement(p, type, qty, note, ts) {
+    return { id: "", ts: ts, time: getDateTimeText(new Date(ts)), pid: p.id, name: p.name, type: type, qty: qty, delta: type == "Masuk" ? qty : -qty, note: note };
+}
+function addMovementRecord(m) { m.id = movementId(m); store.movements.push(m); }
+function stockMove(p, type, qty, note) {
+    addMovementRecord(makeMovement(p, type, qty, note, Date.now()));
+    touch();
 }
 
-/* Membaca teks sinkronisasi dan MENGGANTI data akun aktif. Return "" = sukses, selain itu pesan error. */
-function importSyncText(text) {
-    var lines = text.replace(/\r/g, "").split("\n");
-    if (lines[0].trim() != "WARUNGPINTAR_SYNC_V1") { return "File bukan backup WarungPintar (header WARUNGPINTAR_SYNC_V1 tidak ada)."; }
-    var products = "", moves = "", trx = "", counters = "", section = "", i, j, line;
-    for (i = 1; i < lines.length; i++) {
-        line = lines[i].trim();
-        if (line == "") { continue; }   /* baris kosong dilewati agar data tidak tertimpa */
-        if (line.indexOf("===") == 0) { section = line; }
-        else if (section == "===PRODUCTS===") { products = line; }
-        else if (section == "===MOVEMENTS===") { moves = line; }
-        else if (section == "===TRANSACTIONS===") { trx = line; }
-        else if (section == "===COUNTERS===") { counters = line; }
+/* Penjualan: satu baris transaksi + satu log "Keluar" per barang di keranjang */
+function recordSale(cart, method, paid) {
+    var now = new Date(), ts = now.getTime(), nota = makeNotaId(now), trxNo = countNotas() + 1, i, p, q, line;
+    for (i = 0; i < cart.length; i++) {
+        p = findProductById(cart[i].id); q = cart[i].qty;
+        line = { id: trxId(nota, p.id, q, method), notaId: nota, trxNo: trxNo, ts: ts, time: getDateTimeText(now), day: getDayNumber(now), month: getMonthKey(now),
+                 pid: p.id, name: p.name, qty: q, revenue: p.sell * q, profit: (p.sell - p.cost) * q, method: method, paid: paid };
+        store.transactions.push(line);
+        addMovementRecord(makeMovement(p, "Keluar", q, "Penjualan #" + nota, ts));
     }
-    var oldNames = productNames.slice(), oldImages = productImages.slice(), oldQris = qrisImage;
-    writeKey("products", products); writeKey("movements", moves); writeKey("transactions", trx); writeKey("counters", counters);
-    writeKey("images", []);
-    loadUserData();
-    /* Foto produk lama dikembalikan dengan Linear Search nama yang sama */
-    for (i = 0; i < productNames.length; i++) {
-        for (j = 0; j < oldNames.length; j++) { if (oldNames[j] == productNames[i]) { productImages[i] = oldImages[j]; } }
-    }
-    qrisImage = oldQris;
-    saveAll();
-    return "";
+    touch();
+    return nota;
 }
 
 /* ===================================================================
-   SINKRONISASI OTOMATIS KE FIREBASE (alamat: BASE + "/users/" + username + ".json")
+   PENGGABUNGAN (salinan persis server/src/merge.ts)
    =================================================================== */
-/* Membuat alamat data toko: garis miring ujung BASE dibuang, username dibersihkan (huruf kecil, angka, _ dan -) */
-function cloudAddress() { return cloudAddressFor(loggedInUser); }
-function cloudAddressFor(user) {
-    var base = FIREBASE_BASE_URL, name = user.toLowerCase(), key = "", i, c;
-    if (base.charAt(base.length - 1) == "/") { base = base.substring(0, base.length - 1); }
-    for (i = 0; i < name.length; i++) {
-        c = name.charAt(i);
-        key += /[a-z0-9_-]/.test(c) ? c : "_";
+function byIdAsc(a, b) { return a.id < b.id ? -1 : (a.id > b.id ? 1 : 0); }
+function mergePayloads(a, b) {
+    var products = {}, movements = {}, trx = {}, all, i, p, old, out = { v: 2, products: [], movements: [], transactions: [], counters: {} }, k;
+    all = (a.products || []).concat(b.products || []);
+    for (i = 0; i < all.length; i++) {
+        p = all[i]; old = products[p.id];
+        if (!old || p.updatedAt > old.updatedAt || (p.updatedAt == old.updatedAt && p.deleted && !old.deleted)) { products[p.id] = p; }
     }
-    return base + "/users/" + key + ".json";
+    all = (a.movements || []).concat(b.movements || []);
+    for (i = 0; i < all.length; i++) { if (!movements[all[i].id]) { movements[all[i].id] = all[i]; } }
+    all = (a.transactions || []).concat(b.transactions || []);
+    for (i = 0; i < all.length; i++) { if (!trx[all[i].id]) { trx[all[i].id] = all[i]; } }
+    for (k in products) { out.products.push(products[k]); }
+    for (k in movements) { out.movements.push(movements[k]); }
+    for (k in trx) { out.transactions.push(trx[k]); }
+    out.products.sort(byIdAsc);
+    out.movements.sort(function (x, y) { return (x.ts - y.ts) || byIdAsc(x, y); });
+    out.transactions.sort(function (x, y) { return (x.ts - y.ts) || byIdAsc(x, y); });
+    out.counters.nextSku = Math.max((a.counters && a.counters.nextSku) || 1001, (b.counters && b.counters.nextSku) || 1001);
+    return out;
 }
-function setSyncStatus(text) {
-    syncStatus = text;
-    var el = document.getElementById("syncStatus");
-    if (el) { el.textContent = text; }
+/* Tanda tangan ringkas untuk membandingkan dua payload tanpa membandingkan teks panjang */
+function signature(pl) {
+    var s = "", i;
+    for (i = 0; i < pl.products.length; i++) { var p = pl.products[i]; s += p.id + ":" + p.updatedAt + ":" + (p.deleted ? 1 : 0) + ":" + p.baseStock + ":" + p.baseAt + ";"; }
+    s += "|";
+    for (i = 0; i < pl.movements.length; i++) { s += pl.movements[i].id + ";"; }
+    s += "|";
+    for (i = 0; i < pl.transactions.length; i++) { s += pl.transactions[i].id + ";"; }
+    return s + "|" + pl.counters.nextSku;
 }
-/* Upload (PUT) ditunda 1 detik; kalau ada simpan baru, timer diulang (upload beruntun digabung) */
-function cloudPushLater() {
-    if (loggedInUser == "") { return; }
-    clearTimeout(pushTimer);
-    pushTimer = setTimeout(function () {
-        fetch(cloudAddress(), { method: "PUT", body: JSON.stringify(buildSyncText()) })
-            .then(function (res) { setSyncStatus(res.ok ? "Terhubung ke Server" : "Mode Offline"); })
-            .catch(function () { setSyncStatus("Mode Offline"); });
-    }, 1000);
+/* Payload lokal (tanpa foto & QRIS: itu hanya tersimpan di perangkat ini) */
+function buildPayload() {
+    return mergePayloads({ products: store.products, movements: store.movements, transactions: store.transactions, counters: store.counters }, { counters: { nextSku: 1001 } });
 }
-/* Dipanggil saat login/daftar: ambil data server; "null" = belum ada -> unggah data lokal; ada -> dipakai */
-function cloudPull(whenDone) {
-    setSyncStatus("Menyinkronkan...");
-    fetch(cloudAddress()).then(function (res) { return res.json(); }).then(function (text) {
-        if (text === null) { cloudPushLater(); }
-        else {
-            syncPaused = true;
-            var err = importSyncText(text);
-            syncPaused = false;
-            setSyncStatus(err == "" ? "Terhubung ke Server" : "Mode Offline");
-            if (err == "") { whenDone(); }
-        }
-    }).catch(function () { setSyncStatus("Mode Offline"); });
+/* Terapkan hasil gabungan ke data lokal. Return true bila ada yang berubah. */
+function applyPayload(serverPayload) {
+    var before = signature(buildPayload()), merged = mergePayloads(buildPayload(), serverPayload);
+    if (signature(merged) == before) { return false; }
+    store.products = merged.products; store.movements = merged.movements; store.transactions = merged.transactions;
+    store.counters.nextSku = merged.counters.nextSku;
+    saveStore();
+    return true;
 }
 
 /* ===================================================================
-   LOGIN & DAFTAR LINTAS PERANGKAT (hash SHA-256 + Firebase)
-   callback(error, memakaiDataCloud) : error "" = berhasil
+   SINKRONISASI: tarik dulu -> gabung -> dorong -> perbarui layar
    =================================================================== */
-/* Membuka sesi: simpan akun lokal, catat user aktif, muat data lokal */
-function openSession(user, hash) {
-    saveAccountHash(user, hash);
-    loggedInUser = user; currentPasswordHash = hash;
-    localStorage.setItem("wp_active_user", user);
-    loadUserData();
-}
+var sync = { busy: false, dirty: false, last: 0, state: "idle", timer: null };
 
-/* LOGIN: cek Firebase dulu. Cocok -> pakai data cloud; beda -> "Kata sandi salah.";
-   kosong/offline -> cek akun lokal ("Username tidak ditemukan." jika tidak ada) */
-function authLogin(user, password, callback) {
-    var hash = sha256Hex(password);
-    function proses(cloudText) {
-        var cloudHash = cloudText === "" ? "" : extractAuthHash(cloudText), error = "", useCloud = false;
-        if (cloudHash != "") {
-            if (cloudHash == hash) { useCloud = true; } else { error = "Kata sandi salah."; }
-        } else if (findAccountIndex(user) < 0) { error = "Username tidak ditemukan."; }
-        else if (getStoredHash(user) != hash) { error = "Kata sandi salah."; }
-        if (error == "") {
-            openSession(user, hash);
-            if (useCloud) { syncPaused = true; importSyncText(cloudText); syncPaused = false; setSyncStatus("Terhubung ke Server"); }
-            else { cloudPushLater(); }
-        }
-        callback(error, useCloud);
+function setSyncState(state) {
+    sync.state = state;
+    renderSyncBadge();
+}
+/* Teks lencana: Tersinkron • Baru saja | Menyinkronkan... | Mode Offline - Menunggu Koneksi */
+function syncText() {
+    if (sync.state == "busy") { return "Menyinkronkan..."; }
+    if (sync.state == "offline") { return "Mode Offline - Menunggu Koneksi"; }
+    if (sync.last == 0) { return "Belum tersinkron"; }
+    var d = Math.floor((Date.now() - sync.last) / 1000);
+    return "Tersinkron • " + (d < 10 ? "Baru saja" : (d < 60 ? d + " detik lalu" : Math.floor(d / 60) + " menit lalu"));
+}
+function renderSyncBadge() {
+    var list = document.querySelectorAll(".sync-badge"), i;
+    for (i = 0; i < list.length; i++) {
+        list[i].textContent = syncText();
+        list[i].className = "sync-badge pill " + (sync.state == "offline" ? "r" : (sync.state == "busy" ? "y" : ""));
     }
-    fetch(cloudAddressFor(user)).then(function (res) { return res.json(); })
-        .then(function (text) { proses(typeof text == "string" ? text : ""); })
-        .catch(function () { proses(""); });   /* offline dianggap tidak ada di cloud */
 }
 
-/* DAFTAR: ditolak jika username sudah ada di perangkat ATAU di Firebase; offline juga ditolak */
-function authRegister(user, password, callback) {
-    var hash = sha256Hex(password), taken = "Username sudah terdaftar! Silakan gunakan tab Masuk untuk login.";
-    if (findAccountIndex(user) >= 0) { callback(taken); return; }
-    fetch(cloudAddressFor(user)).then(function (res) { return res.json(); }).then(function (text) {
-        if (text !== null) { callback(taken); return; }
-        openSession(user, hash);
-        saveAll();   /* memicu PUT data awal + ===AUTH=== ke /users/<username>.json */
-        callback("");
-    }).catch(function () { callback("Tidak dapat terhubung ke server. Periksa internet lalu coba lagi."); });
+function runSync() {
+    if (getToken() == "") { return; }
+    sync.busy = true; setSyncState("busy");
+    var local = buildPayload();
+    apiFetch("/api/store/sync", "GET").then(function (r) {
+        var server = r.data.payload, merged = mergePayloads(local, server);
+        if (signature(merged) != signature(mergePayloads(server, { counters: { nextSku: 1001 } }))) {
+            return apiFetch("/api/store/sync", "POST", { payload: merged });
+        }
+        return r;
+    }).then(function (r) {
+        sync.last = Date.now();
+        if (applyPayload(r.data.payload)) { onDataChanged(); }
+        setSyncState("ok");
+    }).catch(function (e) {
+        if (e && e.status == 401) { clearSession(); location.href = "login.html"; return; }
+        setSyncState("offline");
+    }).then(function () {
+        sync.busy = false;
+        if (sync.dirty) { sync.dirty = false; runSync(); }
+    });
+}
+function requestSync() {
+    if (sync.busy) { sync.dirty = true; return; }
+    runSync();
+}
+/* Polling 4 detik selama tab aktif + sinkron saat tab kembali terlihat */
+function startAutoSync() {
+    clearInterval(sync.timer);
+    sync.timer = setInterval(function () { if (!document.hidden) { requestSync(); } renderSyncBadge(); }, 4000);
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) { requestSync(); } });
+    window.addEventListener("online", requestSync);
+    setInterval(renderSyncBadge, 1000);
+    requestSync();
+}
+
+/* ===================================================================
+   CADANGAN FILE JSON (format sama dengan payload sinkronisasi Android)
+   =================================================================== */
+function exportJson() { return JSON.stringify({ app: "WarungPintar", payload: buildPayload() }, null, 1); }
+/* Impor = digabung ke data yang ada (tidak menghapus). Return pesan error atau "". */
+function importJson(text) {
+    var obj;
+    try { obj = JSON.parse(text); } catch (e) { return "File bukan JSON yang valid."; }
+    if (!obj || obj.app != "WarungPintar" || !obj.payload || obj.payload.v != 2) { return "File bukan backup WarungPintar."; }
+    applyPayload(obj.payload);
+    touch();
+    return "";
 }

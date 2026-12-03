@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Masuk - WarungPintar</title><link rel="stylesheet" href="css/style.css"></head><body class="authbody">
+<!-- Kartu login: tab Masuk | Buat Akun Baru, username, email (opsional), sandi + tombol mata, spinner -->
+<section class="authwrap"><div class="card authbox rise">
+ <div class="brandrow"><span class="logo">🛒</span><h1>WarungPintar</h1></div>
+ <p class="mut" style="text-align:center">Kasir & stok untuk warung Anda</p>
+ <div class="seg" id="authSeg"><i class="ind" id="authInd"></i>
+  <button id="tabMasuk" class="on" onclick="setAuthMode('masuk')">Masuk</button>
+  <button id="tabDaftar" onclick="setAuthMode('daftar')">Buat Akun Baru</button></div>
+ <label class="lbl" for="user">Username</label>
+ <input id="user" placeholder="contoh: budi_warung" autocomplete="username" autocapitalize="none">
+ <div id="emailRow" hidden><label class="lbl" for="email">Email (opsional)</label>
+  <input id="email" type="email" placeholder="kosongkan jika tidak punya" autocomplete="email"></div>
+ <label class="lbl" for="pass">Kata Sandi</label>
+ <div class="passrow"><input id="pass" type="password" placeholder="minimal 6 karakter" autocomplete="current-password">
+  <button type="button" class="eye" id="eye" onclick="togglePass()" aria-label="Tampilkan sandi">👁</button></div>
+ <div id="authErr" class="err" role="alert"></div>
+ <button class="btn pri" id="authBtn" onclick="submitAuth()"><span id="authBtnText">Masuk</span><span class="spinner" id="spinner" hidden></span></button>
+ <p class="mut" style="text-align:center;font-size:12px;margin-top:12px">Satu akun untuk Android & Web — data tersinkron otomatis.</p>
+</div></section>
+<script src="js/auth.js"></script></body></html>
