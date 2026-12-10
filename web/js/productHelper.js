@@ -2,7 +2,11 @@
    productHelper.js (cermin ProductHelper.java)
    APA FUNGSI : format Rp, tanggal/nota, validasi, pengecil gambar, dan rekap laporan.
    =================================================================== */
-function formatRupiah(n) { return "Rp" + Math.round(n).toLocaleString("id-ID"); }
+/* Rp12.500 (titik ribuan gaya Indonesia). Angka negatif: -Rp12.500 */
+function formatRupiah(n) {
+    var v = Math.round(n), s = Math.abs(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    return (v < 0 ? "-Rp" : "Rp") + s;
+}
 function pad2(n) { return n < 10 ? "0" + n : "" + n; }
 
 /* Nomor hari (sama dengan Android) & kunci bulan 202611 */
@@ -83,6 +87,7 @@ function readImage(file, max, callback) {
             var g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(im, 0, 0, cv.width, cv.height);
             callback(cv.toDataURL("image/jpeg", 0.75));
         };
+        im.onerror = function () { showToast("Gambar ini tidak bisa dibuka. Coba foto lain."); };
         im.src = fr.result;
     };
     fr.readAsDataURL(file);

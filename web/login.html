@@ -1,23 +1,35 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Masuk - WarungPintar</title><link rel="stylesheet" href="css/style.css"></head><body class="authbody">
-<!-- Kartu login: tab Masuk | Buat Akun Baru, username, email (opsional), sandi + tombol mata, spinner -->
-<section class="authwrap"><div class="card authbox rise">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Masuk - WarungPintar</title>
+<meta name="theme-color" content="#163828">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="WarungPintar">
+<link rel="stylesheet" href="css/style.css"></head><body class="authbody">
+<noscript><p style="padding:24px;color:#fff">WarungPintar membutuhkan JavaScript. Aktifkan JavaScript di browser Anda.</p></noscript>
+<!-- Kartu login: tab Masuk | Buat Akun Baru, username, email (opsional), sandi + tombol mata, spinner, Masuk Cepat (Lokal) -->
+<section class="authwrap"><div class="card authbox enter">
  <div class="brandrow"><span class="logo">🛒</span><h1>WarungPintar</h1></div>
- <p class="mut" style="text-align:center">Kasir & stok untuk warung Anda</p>
- <div class="seg" id="authSeg"><i class="ind" id="authInd"></i>
-  <button id="tabMasuk" class="on" onclick="setAuthMode('masuk')">Masuk</button>
-  <button id="tabDaftar" onclick="setAuthMode('daftar')">Buat Akun Baru</button></div>
+ <p class="mut center">Kasir &amp; stok untuk warung Anda</p>
+ <div class="seg" id="authSeg" role="group" aria-label="Masuk atau daftar"><i class="ind" id="authInd"></i>
+  <button type="button" id="tabMasuk" class="on" onclick="setAuthMode('masuk')">Masuk</button>
+  <button type="button" id="tabDaftar" onclick="setAuthMode('daftar')">Buat Akun Baru</button></div>
  <label class="lbl" for="user">Username</label>
- <input id="user" placeholder="contoh: budi_warung" autocomplete="username" autocapitalize="none">
+ <input id="user" placeholder="contoh: budi_warung" autocomplete="username" autocapitalize="none" spellcheck="false">
  <div id="emailRow" hidden><label class="lbl" for="email">Email (opsional)</label>
   <input id="email" type="email" placeholder="kosongkan jika tidak punya" autocomplete="email"></div>
  <label class="lbl" for="pass">Kata Sandi</label>
  <div class="passrow"><input id="pass" type="password" placeholder="minimal 6 karakter" autocomplete="current-password">
-  <button type="button" class="eye" id="eye" onclick="togglePass()" aria-label="Tampilkan sandi">👁</button></div>
+  <button type="button" class="eye" id="eye" onclick="togglePass()" aria-label="Tampilkan sandi" aria-pressed="false">👁</button></div>
  <div id="authErr" class="err" role="alert"></div>
- <button class="btn pri" id="authBtn" onclick="submitAuth()"><span id="authBtnText">Masuk</span><span class="spinner" id="spinner" hidden></span></button>
- <p class="mut" style="text-align:center;font-size:12px;margin-top:12px">Satu akun untuk Android & Web — data tersinkron otomatis.</p>
+ <button type="button" class="btn pri" id="authBtn" onclick="submitAuth()"><span id="authBtnText">Masuk</span><span class="spinner" id="spinner" hidden></span></button>
+ <div class="or"><span>atau</span></div>
+ <!-- 1 klik: langsung ke kasir tanpa akun & tanpa internet. Data disimpan di perangkat ini saja. -->
+ <button type="button" class="btn out full" id="quickBtn" onclick="quickLocal()">Masuk Cepat (Mode Offline / Lokal)</button>
+ <div id="authHint" class="hint" role="status">Tanpa akun dan tanpa internet. Data tersimpan di perangkat ini.</div>
+ <p class="mut small center" style="margin-top:6px">Punya akun? Satu akun untuk HP dan komputer, datanya tersinkron otomatis.</p>
 </div></section>
-<script src="js/auth.js"></script></body></html>
+<script src="js/auth.js"></script><script src="js/uiHelper.js"></script><script src="js/loginPage.js"></script></body></html>

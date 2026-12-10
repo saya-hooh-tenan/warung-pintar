@@ -5,6 +5,7 @@
    CARA KERJA : produk (id = nama ternormalisasi), log stok (id = isi catatan), transaksi
                 (id = nota|produk). Stok TIDAK disimpan langsung: stok = baseStock + total delta log
                 setelah baseAt. Dengan begitu penjualan di dua perangkat saling menjumlah, tidak saling hapus.
+   MODE LOKAL : tanpa token server -> sinkronisasi dilewati, semua data tetap aman di localStorage.
    =================================================================== */
 var store = null, currentUser = "";
 var onDataChanged = function () { };   /* diisi app.js: dipanggil bila data berubah karena sinkronisasi */
@@ -14,13 +15,20 @@ function emptyStore() {
     return { v: 2, products: [], movements: [], transactions: [], counters: { nextSku: 1001 }, images: {}, qris: "" };
 }
 function loadStore(user) {
+    var raw;
     currentUser = user;
-    try { store = JSON.parse(localStorage.getItem("wp2_" + user)); } catch (e) { store = null; }
-    if (!store || store.v !== 2) { store = emptyStore(); }
+    try { raw = JSON.parse(lsGet("wp2_" + user)); } catch (e) { raw = null; }
+    store = raw && raw.v === 2 ? raw : emptyStore();
+    /* Lengkapi bagian yang mungkin hilang (data lama/impor) supaya layar tidak pernah gagal tampil */
+    if (!store.products) { store.products = []; }
+    if (!store.movements) { store.movements = []; }
+    if (!store.transactions) { store.transactions = []; }
+    if (!store.counters) { store.counters = { nextSku: 1001 }; }
+    if (!store.images) { store.images = {}; }
+    if (typeof store.qris !== "string") { store.qris = ""; }
 }
 function saveStore() {
-    try { localStorage.setItem("wp2_" + currentUser, JSON.stringify(store)); }
-    catch (e) { showToast("Penyimpanan penuh, data tidak tersimpan."); }
+    if (!lsSet("wp2_" + currentUser, JSON.stringify(store))) { showToast("Penyimpanan penuh, data belum tersimpan. Coba hapus foto produk yang besar."); }
 }
 /* Dipanggil setiap data berubah: simpan lokal lalu langsung sinkron (pull dulu, baru push) */
 function touch() { saveStore(); requestSync(); }
@@ -54,7 +62,7 @@ function findProductById(id) {
 /* Tambah produk. Jika nama pernah dihapus, record lama dihidupkan kembali. Return pesan error atau "". */
 function addProduct(f) {
     var now = Date.now(), id = keyOf(f.name), old = findProductById(id);
-    if (old && !old.deleted) { return "Produk dengan nama itu sudah ada."; }
+    if (old && !old.deleted) { return "Barang dengan nama itu sudah ada."; }
     var p = old || { id: id, sku: store.counters.nextSku++ };
     p.name = f.name; p.category = f.category; p.emoji = f.emoji; p.cost = f.cost; p.sell = f.sell;
     p.baseStock = f.stock; p.baseAt = now; p.updatedAt = now; p.deleted = false;
@@ -156,6 +164,7 @@ function applyPayload(serverPayload) {
 
 /* ===================================================================
    SINKRONISASI: tarik dulu -> gabung -> dorong -> perbarui layar
+   Gagal / server mati / dibuka lewat file:// = tidak masalah: data lokal tetap jalan (status Offline).
    =================================================================== */
 var sync = { busy: false, dirty: false, last: 0, state: "idle", timer: null };
 
@@ -163,26 +172,29 @@ function setSyncState(state) {
     sync.state = state;
     renderSyncBadge();
 }
-/* Teks lencana: Tersinkron • Baru saja | Menyinkronkan... | Mode Offline - Menunggu Koneksi */
+/* Teks lencana (singkat, supaya tidak mendorong tombol di header HP) */
 function syncText() {
-    if (sync.state == "busy") { return "Menyinkronkan..."; }
-    if (sync.state == "offline") { return "Mode Offline - Menunggu Koneksi"; }
-    if (sync.last == 0) { return "Belum tersinkron"; }
+    if (sync.state == "local") { return "Mode lokal"; }
+    if (sync.state == "busy") { return "Menyinkronkan…"; }
+    if (sync.state == "offline") { return "Offline · tersimpan lokal"; }
+    if (sync.last == 0) { return "Belum disinkron"; }
     var d = Math.floor((Date.now() - sync.last) / 1000);
-    return "Tersinkron • " + (d < 10 ? "Baru saja" : (d < 60 ? d + " detik lalu" : Math.floor(d / 60) + " menit lalu"));
+    return "Tersinkron · " + (d < 10 ? "baru saja" : (d < 60 ? d + " detik lalu" : Math.floor(d / 60) + " menit lalu"));
 }
 function renderSyncBadge() {
-    var list = document.querySelectorAll(".sync-badge"), i;
+    var list = document.querySelectorAll(".sync-badge"), i, text = syncText(), cls = "sync-badge pill " + (sync.state == "offline" ? "r" : (sync.state == "busy" ? "y" : (sync.state == "local" ? "b" : "")));
     for (i = 0; i < list.length; i++) {
-        list[i].textContent = syncText();
-        list[i].className = "sync-badge pill " + (sync.state == "offline" ? "r" : (sync.state == "busy" ? "y" : ""));
+        if (list[i].textContent !== text) { list[i].textContent = text; }
+        if (list[i].className !== cls) { list[i].className = cls; }
     }
 }
 
 function runSync() {
     if (getToken() == "") { return; }
+    if (isLocalMode()) { sync.busy = false; setSyncState("local"); return; }
     sync.busy = true; setSyncState("busy");
-    var local = buildPayload();
+    var local;
+    try { local = buildPayload(); } catch (e) { sync.busy = false; setSyncState("offline"); return; }
     apiFetch("/api/store/sync", "GET").then(function (r) {
         var server = r.data.payload, merged = mergePayloads(local, server);
         if (signature(merged) != signature(mergePayloads(server, { counters: { nextSku: 1001 } }))) {
@@ -194,7 +206,7 @@ function runSync() {
         if (applyPayload(r.data.payload)) { onDataChanged(); }
         setSyncState("ok");
     }).catch(function (e) {
-        if (e && e.status == 401) { clearSession(); location.href = "login.html"; return; }
+        if (e && e.status == 401) { clearSession(); location.replace("login.html"); return; }
         setSyncState("offline");
     }).then(function () {
         sync.busy = false;
@@ -205,13 +217,13 @@ function requestSync() {
     if (sync.busy) { sync.dirty = true; return; }
     runSync();
 }
-/* Polling 4 detik selama tab aktif + sinkron saat tab kembali terlihat */
+/* Polling 4 detik selama tab aktif + sinkron saat tab kembali terlihat. Mode lokal: tidak ada polling. */
 function startAutoSync() {
     clearInterval(sync.timer);
+    if (isLocalMode()) { setSyncState("local"); return; }
     sync.timer = setInterval(function () { if (!document.hidden) { requestSync(); } renderSyncBadge(); }, 4000);
     document.addEventListener("visibilitychange", function () { if (!document.hidden) { requestSync(); } });
     window.addEventListener("online", requestSync);
-    setInterval(renderSyncBadge, 1000);
     requestSync();
 }
 
@@ -222,8 +234,8 @@ function exportJson() { return JSON.stringify({ app: "WarungPintar", payload: bu
 /* Impor = digabung ke data yang ada (tidak menghapus). Return pesan error atau "". */
 function importJson(text) {
     var obj;
-    try { obj = JSON.parse(text); } catch (e) { return "File bukan JSON yang valid."; }
-    if (!obj || obj.app != "WarungPintar" || !obj.payload || obj.payload.v != 2) { return "File bukan backup WarungPintar."; }
+    try { obj = JSON.parse(text); } catch (e) { return "File ini bukan JSON yang valid."; }
+    if (!obj || obj.app != "WarungPintar" || !obj.payload || obj.payload.v != 2) { return "File ini bukan cadangan WarungPintar."; }
     applyPayload(obj.payload);
     touch();
     return "";

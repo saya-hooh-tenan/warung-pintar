@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WarungPintar</title><link rel="stylesheet" href="css/style.css"></head><body>
+<!-- Aplikasi utama: bila belum login, app.js mengalihkan ke login.html -->
+<div id="app" hidden>
+ <!-- Bar atas khusus HP: nama toko + lencana sinkronisasi + keluar -->
+ <header class="top"><b>🛒 WarungPintar</b><span class="sync-badge pill">Belum tersinkron</span><button class="btn ghost" onclick="doLogout()">Keluar</button></header>
+ <!-- Navigasi: sidebar di PC, bar bawah di HP -->
+ <nav id="nav">
+  <div class="brand">🛒 WarungPintar</div><div class="pill badge" id="userBadge"></div><div class="sync-badge pill">Belum tersinkron</div>
+  <button data-v="kasir" class="on" onclick="go('kasir')"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 10h9.6l2-7H6.5"/><circle cx="9" cy="19" r="1"/><circle cx="17" cy="19" r="1"/></svg><span>Kasir</span></button>
+  <button data-v="riwayat" onclick="go('riwayat')"><svg viewBox="0 0 24 24"><path d="M12 7v5l3 2M4 12a8 8 0 108-8 8 8 0 00-6 2.7L4 9M4 4v5h5"/></svg><span>Riwayat</span></button>
+  <button data-v="stok" onclick="go('stok')"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/></svg><span>Stok</span></button>
+  <button data-v="laporan" onclick="go('laporan')"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg><span>Laporan</span></button>
+  <button class="logout" onclick="doLogout()">Keluar Akun</button>
+ </nav>
+ <main>
+  <!-- KASIR: kiri produk, kanan keranjang (PC) / popup (HP) -->
+  <section id="v-kasir" class="view">
+   <div class="left">
+    <input id="search" class="srch" placeholder="🔍 Cari produk..." oninput="search=this.value;renderKasir()">
+    <div class="row wrap"><div id="chips" class="chips"></div><button class="btn ghost" id="gridBtn" onclick="toggleGrid()">☰ List</button></div>
+    <div id="grid" class="grid"></div>
+   </div>
+   <aside id="cart" class="card cart">
+    <div class="row"><h3>Keranjang & Pembayaran</h3><button class="x" onclick="closeCart()">✕</button></div>
+    <div id="cartList"></div>
+    <div class="row tot"><span>Total</span><b id="cTotal">Rp0</b></div>
+    <div class="seg" id="paySeg"><i class="ind"></i><button class="on" onclick="setPay('Tunai')">Tunai</button><button onclick="setPay('QRIS')">QRIS</button></div>
+    <div id="cashBox">
+     <div class="three"><button class="btn out" onclick="quick(0)">Uang Pas</button><button class="btn out" onclick="quick(50000)">50.000</button><button class="btn out" onclick="quick(100000)">100.000</button></div>
+     <input id="cash" type="number" min="0" placeholder="Uang diterima" oninput="calcChange()">
+     <div class="row"><span>Kembalian</span><b id="kemb">Rp0</b></div>
+    </div>
+    <button class="btn pri" onclick="pay()">Bayar</button>
+   </aside>
+  </section>
+  <!-- RIWAYAT: cari nota/produk + filter metode + ringkasan -->
+  <section id="v-riwayat" class="view hide"><h2>Riwayat</h2>
+   <input id="hSearch" placeholder="🔍 Cari nomor nota atau nama produk..." oninput="hSearchText=this.value;renderRiwayat()">
+   <div id="hChips" class="chips"></div><div class="kpis" id="hSummary"></div><div id="histList"></div>
+  </section>
+  <!-- STOK: daftar & log pergerakan -->
+  <section id="v-stok" class="view hide"><h2>Stok</h2>
+   <div class="seg" id="stokSeg"><i class="ind"></i><button class="on" onclick="setStok('daftar')">Daftar Stok</button><button onclick="setStok('log')">Log Pergerakan</button></div>
+   <div class="gap wrap"><button class="btn pri" style="width:auto;margin:0" onclick="openProd(-1)">+ Tambah Produk</button><button class="btn out" onclick="openMove()">Barang Masuk / Keluar</button></div>
+   <div id="stokList"></div>
+  </section>
+  <!-- LAPORAN & PENGATURAN -->
+  <section id="v-laporan" class="view hide"><h2>Laporan</h2>
+   <div id="perChips" class="chips"></div>
+   <div class="kpis" id="kpis"></div>
+   <div class="two">
+    <div class="card"><h3>Grafik Tren Omzet & Laba</h3><canvas id="chart"></canvas><div id="chartInfo" class="mut">Ketuk titik pada grafik untuk melihat nilainya.</div></div>
+    <div class="card"><h3>Metode Pembayaran</h3><div id="payBars"></div>
+     <h3>QRIS Toko</h3><div id="qrisBox"></div></div>
+   </div>
+   <div class="card"><h3>Sinkronisasi & Akun</h3>
+    <div class="row wrap"><span class="sync-badge pill">Belum tersinkron</span><button class="btn out" onclick="requestSync();showToast('Menyinkronkan...')">Sinkronkan Sekarang</button></div>
+    <div class="gap"><button class="btn out" onclick="doExport()">Ekspor Data (JSON)</button><button class="btn out" onclick="$('impFile').click()">Impor Data (JSON)</button><button class="btn dng" onclick="doLogout()">Keluar Akun</button></div>
+    <input id="impFile" type="file" accept=".json,application/json" hidden onchange="doImport(this)">
+   </div>
+  </section>
+ </main>
+ <button id="cartBar" onclick="openCart()"></button>
+</div>
+<div id="modal"><div class="box card" id="modalBody"></div></div>
+<div id="toast"></div>
+<script src="js/auth.js"></script><script src="js/dataStore.js"></script><script src="js/productHelper.js"></script><script src="js/trendChart.js"></script><script src="js/uiHelper.js"></script><script src="js/app.js"></script>
+</body></html>
